@@ -174,6 +174,10 @@ python3 /path/to/fuck_data_brokers.py auto --send
 
 Run `send` by hand once first and answer the question it asks. Until then a scheduled run writes letters and holds them. If you write the script on Windows, save it with Unix line endings (LF). Otherwise the shell reads `--send` as `--send` plus an invisible carriage return and fails with "unrecognized arguments" or "invalid choice". On the server, `dos2unix script.sh` fixes it. Keep the script private (`chmod 600`), since it holds your app password.
 
+Letters go out from one main mailbox, and up to three more mailboxes can be read beside it: when the sending address is new and made only for these requests, brokers still write to the address they hold, and some send confirmation links there. `python fuck_data_brokers.py mailboxes add someone@gmail.com --provider gmail` adds a read-only one (Gmail, Proton Mail Bridge, or another provider), and `python fuck_data_brokers.py daily` reads every configured mailbox once, deduped, with a counts-only summary that can go to ntfy, Gotify or a webhook. App passwords are never saved: each mailbox takes its own from the environment for the run. A dedicated sending mailbox set up this way is not held to another service's daily sending limit. See [docs/dedicated-mailbox.md](docs/dedicated-mailbox.md).
+
+Brokers from a file you bring (a registry CSV or Excel export, or your own list) import held until you approve each one: `python fuck_data_brokers.py import brokers.csv --dry-run`, then `import held` and `import approve`. Their letters are written but never sent automatically before approval.
+
 It can read the replies too. `python fuck_data_brokers.py inbox`, or `auto --inbox`, signs in to your mailbox with the same app password, only looks, and acts only on mail from the broker's own domain that names your request. No app password? Paste each reply into `reply`. It reads your spam folder too, because brokers' replies land there. If a mail rule files their replies into a folder, set `FDB_IMAP_FOLDERS` to the folders to read, for example `INBOX,Brokers,Junk` (IMAP only). If the connection drops partway, mail it already read that needs your own look is kept: `status` lists it and the next `inbox` shows it.
 
 A broker that reports a successful opt-out may still hold your information. The request list shows **opted out, deletion unconfirmed** separately. That finishes an opt-out form like [OpenPeopleSearch’s](https://openpeoplesearch.com/Consumer). An email request for deletion still gets a reminder if the broker never confirms deletion.
@@ -223,6 +227,8 @@ python fuck_data_brokers.py noid req-1a2b3c4d
 The request carries on in writing without the form. See [What happens when I refuse to send ID?](#what-happens-when-i-refuse-to-send-id)
 
 ## Use it with your AI
+
+An agent beside you proposes; you approve. `python fuck_data_brokers.py agent-send` is a dry run by default: it shows the exact scope (how many, from which mailbox, to whom) and sends nothing. A real agent send needs your approval of that exact count for that one run. Imported and assistant-added brokers stay held until you approve them, reading mailboxes needs no approval, and signing, paying, account creation and agreements stay with you. See [docs/agent-approval.md](docs/agent-approval.md).
 
 The tool is also an MCP server, so an AI assistant that supports MCP can do the boring part for you. You can [inspect its tools and their inputs on Glama](https://glama.ai/mcp/servers/gary23w/f-ck_data_brokers) before installing it.
 

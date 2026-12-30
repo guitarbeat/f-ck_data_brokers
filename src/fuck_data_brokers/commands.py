@@ -14,7 +14,7 @@ from pathlib import Path
 from collections.abc import Callable, Iterable
 from typing import TYPE_CHECKING, Any, cast
 
-from . import VERSION, addresses, batch, cloudmail, coverage, errors, formcheck, inbound, kinds, laws, mailsettings, outbound, pages, person, prompts, records, regions, registry, replies, roster, storage, telecom, templates, tracker
+from . import VERSION, addresses, agentgate, batch, cloudmail, coverage, errors, formcheck, imports, inbound, kinds, laws, mailboxes, mailsettings, notify, outbound, pages, person, prompts, records, regions, registry, replies, roster, storage, telecom, templates, tracker
 from .shapes import Profile, State
 
 
@@ -997,3 +997,119 @@ def do_auto(state: State, limit: int, send: bool, read: bool) -> None:
     print('\n'.join(done['notes']), end='\n' if done['notes'] else '')
     if done.get('replies'):
         print('\n' + '\n\n'.join(item['broker'] + ': ' + item['meaning'] for item in done['replies']))
+
+
+# Mailboxes, import, daily read: the AES fork's ideas, for the command line and an agent beside the person.
+
+def do_mailboxes(state: State, action: str = 'list', address: str = '', provider: str = '',
+                 imap_host: str = '', imap_port: str = '', user: str = '', folders: str = '') -> None:
+    profile = person.need_profile(state)
+    if action == 'add':
+        box = mailboxes.add_box({'address': address, 'provider': provider, 'imap_host': imap_host,
+                                 'imap_port': imap_port, 'user': user, 'folders': folders}, profile['email'])
+        print('Added read-only mailbox ' + box['address'] + ' (' + box['id'] + ', ' + box['imap_host']
+              + ', folders ' + (box['folders'] or 'INBOX and junk') + ').')
+        print('Its app password is never saved: set ' + mailboxes.env_name(box['id'])
+              + ' for a run, or be asked at a terminal. Test it with "mailboxes test".')
+        for step in mailboxes.PROVIDERS.get(box['provider'], {}).get('steps', []):
+            print('  ' + step)
+        return
+    if action == 'remove':
+        box = mailboxes.remove_box(address)
+        print('Removed read-only mailbox ' + box['address'] + '. Nothing in that mailbox was changed.')
+        return
+    if action == 'test':
+        checks = mailboxes.test_main(profile, mail_password(profile, 'IMAP'))
+        for box in mailboxes.listing():
+            password = mailboxes.password_for(box)
+            checks += [mailboxes.test_box(box, password)] if password else [
+                {'what': 'Reading, ' + box['address'], 'ok': False,
+                 'said': 'No password for this run: set ' + mailboxes.env_name(box['id']) + '.'}]
+        for check in checks:
+            print(('OK   ' if check['ok'] else 'FAIL ') + check['what'] + ': ' + check['said'])
+        return
+    for box in mailboxes.described(profile):
+        print(box['id'] + '  ' + box['address'] + '  (' + box['role'] + ')')
+        print('  provider ' + (box['provider'] or 'other') + ', reading ' + (box['imap_host'] or 'not set')
+              + (':' + box['imap_port'] if box['imap_port'] else '')
+              + ', folders ' + (box['folders'] or 'INBOX and junk'))
+        print('  password from ' + box['password_from'] + '; never saved')
+    print('Add a read-only mailbox with "mailboxes add ADDRESS". Up to ' + str(mailboxes.MOST)
+          + ' beside the main one. See docs/dedicated-mailbox.md.')
+
+
+def do_import(state: State, action: str = '', target: str = '', dry_run: bool = False) -> None:
+    person.need_profile(state)
+    if action == 'held':
+        waiting = imports.held(state)
+        for entry in waiting:
+            print(entry['key'] + '  ' + entry['name'] + '  ' + (entry['email'] or 'no email')
+                  + ('  warnings: ' + '; '.join(entry['warnings']) if entry['warnings'] else ''))
+        print(str(len(waiting)) + ' imported broker(s) held until approved. '
+              'Approve with "import approve KEY", an import id, a name, or all.')
+        return
+    if action == 'approve':
+        if not target:
+            raise errors.Oops('Name what to approve: a key from "import held", an import id, a company name, or all.')
+        done = imports.approve(state, [target])
+        print('Approved: ' + ', '.join(done['approved']) + '. Their letters may be sent like any other.')
+        return
+    if action == 'template':
+        print(imports.TEMPLATE, end='')
+        return
+    if not action:
+        raise errors.Oops('Give a CSV or .xlsx file to import, or held, approve, or template. '
+                          'Imported brokers are held until you approve them.')
+    result = imports.import_file(state, action, dry_run=dry_run)
+    if dry_run:
+        print('Dry run: nothing was added. ' + str(result['would_hold']) + ' broker(s) would be held until approved: '
+              + ', '.join(result['names'][:20]) + ('...' if len(result['names']) > 20 else ''))
+    else:
+        print('Imported ' + str(result['added']) + ' broker(s), held until approved'
+              + (' (' + result['id'] + ')' if result['id'] else '') + '. Run "import held" to look them over.')
+    for item in result['left_out'][:20]:
+        print('  left out row ' + str(item['row']) + ' ' + item['name'] + ': ' + item['why'])
+    if result['left_out_count'] > 20:
+        print('  and ' + str(result['left_out_count'] - 20) + ' more left out.')
+
+
+def do_daily(state: State, notify_run: bool = False) -> None:
+    """The daily read: every configured mailbox, deduped, counts-only summary. Safe to schedule.
+    It reads and records replies; it sends nothing."""
+    profile = person.need_profile(state)
+    main_password = None
+    if mailsettings.load(profile).get('transport') not in cloudmail.PROVIDERS:
+        main_password = mailsettings.password(profile, 'IMAP') or os.environ.get('FDB_IMAP_PASS') \
+            or os.environ.get('FDB_SMTP_PASS')
+        if not main_password and prompts.can_ask():
+            main_password = mail_password(profile, 'IMAP')
+    done = mailboxes.read_all(state, main_password=main_password)
+    inbound.set_aside(state, done['replies'])
+    print(done['summary'])
+    for item in done['replies']:
+        print(item['broker'] + ': ' + item['meaning'])
+    if state.get('to_read'):
+        print('\nSet aside for you to read in your mailbox:\n' + '\n'.join(state.pop('to_read')))
+    if done['missing_folders']:
+        print('\n' + inbound.MISSING_FOLDERS + ', '.join(done['missing_folders']))
+    if any(item['answer'] and item['answer'].get('to', True) for item in done['replies']):
+        print('\nReview your answers here, then run "send".\n  ' + pages.write_send_page(state))
+    if notify_run or notify.configured():
+        message = notify.digest({'replies_read': len(done['replies']),
+                                 'held_imports': len(imports.held(state))}, tracker.status(state))
+        problem = notify.send(message)
+        print('Notification ' + ('sent, counts only.' if not problem else 'not sent: ' + problem))
+
+
+def do_agent_send(state: State, limit: int = 20, dry_run: bool = True) -> None:
+    """An agent's send, behind the approval gate. Dry-run by default: it shows the exact scope
+    and sends nothing. A real send needs the person's approval for that exact count."""
+    profile = person.need_profile(state)
+    queue = tracker.send_queue(state, limit)
+    scope = agentgate.send_scope(queue, limit, profile['email'])
+    gate = agentgate.require_approval(scope, dry_run=dry_run)
+    print(gate['said'])
+    print('Scope: ' + str(scope['count']) + ' email(s) from ' + scope['from']
+          + ' to ' + (', '.join(scope['to']) or 'nobody') + '.')
+    if not dry_run:
+        do_send(state, limit)

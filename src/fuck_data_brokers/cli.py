@@ -67,6 +67,23 @@ COMMANDS: list[tuple[str, str, list[tuple[str, dict[str, Any]]]]] = [
     ('teach', 'it misread a reply: tell it what a few words meant, and it reads the next one itself', [('kind', {}), ('phrase', {})]),
     ('auto', 'the whole routine in one command; put it on a schedule', [('--limit', dict(type=whole_number, default=20, help='how many new letters each run (default 20)')), ('--send', dict(action='store_true', help='also send using configured mail credentials')), ('--inbox', dict(action='store_true', help='also read replies from your mailbox'))]),
     ('inbox', 'read the brokers\' replies straight from your own mailbox; it only looks', []),
+    ('mailboxes', 'the main sending mailbox plus up to three read-only mailboxes brokers still write to', [
+        ('action', dict(nargs='?', default='list', choices=['list', 'add', 'remove', 'test'], help='list them, add or remove a read-only one, or test sign-in (nothing is sent or changed)')),
+        ('address', dict(nargs='?', default='', help='for add: the read-only mailbox address; for remove: its id or address')),
+        ('--provider', dict(default='', choices=['', 'gmail', 'proton', 'other'], help='fill in that provider\'s servers and folders')),
+        ('--imap-host', dict(default='', help='reading server, when the provider preset does not know it')),
+        ('--imap-port', dict(default='', help='reading port, usually 993')),
+        ('--user', dict(default='', help='sign-in name, when it is not the address')),
+        ('--folders', dict(default='', help='folders to read, comma separated, for example "INBOX, [Gmail]/Spam"'))]),
+    ('import', 'import brokers from a CSV or .xlsx file, held until you approve each one', [
+        ('action', dict(nargs='?', default='', help='a file to import, or held, approve, or template')),
+        ('target', dict(nargs='?', default='', help='for approve: a key from "import held", an import id, a company name, or all')),
+        ('--dry-run', dict(action='store_true', help='show what would be held and left out, add nothing'))]),
+    ('daily', 'read every configured mailbox once, deduped, with a counts-only summary; sends nothing', [
+        ('--notify', dict(action='store_true', help='also send the counts-only summary to FDB_NOTIFY_URL (ntfy, Gotify or webhook)'))]),
+    ('agent-send', 'an agent\'s send behind the approval gate: dry-run unless the exact scope is approved', [
+        ('--limit', dict(type=whole_number, default=20)),
+        ('--send', dict(action='store_true', help='really send, only with approval for this exact count (see docs/agent-approval.md)'))]),
     ('update', 'which version this is, and how to get a newer one; it changes nothing itself', []),
     ('password', 'is a password of yours in a known leak? only 5 characters of its fingerprint leave your computer', []),
     ('status', 'where things stand', []), ('more', 'free privacy steps and links for brokers that use browser or device IDs', []), ('mcp', 'run as an MCP server for your AI', []),
@@ -176,6 +193,9 @@ def run_command(args: argparse.Namespace) -> int:
         'business': lambda: commands.do_business(state, args.switch), 'registered': lambda: commands.do_registered(state, args.switch), 'noid': lambda: commands.do_noid(state, args.ref), 'checkform': lambda: commands.do_checkform(state, args.ref, args.url), 'send': lambda: commands.do_send(state, args.limit), 'forms': lambda: commands.do_forms(state, args.limit, args.match, args.registered, args.kind),
         'formproblem': lambda: commands.do_form_problem(state, args.ref, args.reason),
         'sent': lambda: print('Marked as sent: ' + (', '.join(tracker.record_sent(state, args.refs)) or 'nothing')), 'reply': lambda: commands.do_reply(state, args.ref, args.file), 'auto': lambda: commands.do_auto(state, args.limit, args.send, args.inbox), 'inbox': lambda: commands.do_inbox(state),
+        'mailboxes': lambda: commands.do_mailboxes(state, args.action, args.address, args.provider, args.imap_host, args.imap_port, args.user, args.folders),
+        'import': lambda: commands.do_import(state, args.action, args.target, args.dry_run), 'daily': lambda: commands.do_daily(state, args.notify),
+        'agent-send': lambda: commands.do_agent_send(state, args.limit, dry_run=not args.send),
         'teach': lambda: print('Learned. Rules you taught it: ' + str(replies.teach(state, args.kind, args.phrase)['rules_you_taught']) + '. Run "share" to give them to everyone.'),
         'share': lambda: print('\n'.join(replies.share(state)) or 'Nothing taught yet.'),
     }
