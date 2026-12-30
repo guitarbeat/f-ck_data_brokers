@@ -19,6 +19,7 @@ the tool can enforce itself.
 
 from __future__ import annotations
 
+import hashlib
 import os
 from collections.abc import Mapping, Sequence
 from typing import Any
@@ -33,7 +34,12 @@ APPROVED_ENV = 'FDB_AGENT_SEND_APPROVED'
 def send_scope(queue: Sequence[Mapping[str, Any]], limit: int, from_address: str) -> dict[str, Any]:
     """Exactly what a send would do, for the person to approve: counts and recipients, no letter text."""
     chosen = list(queue)[:max(0, limit)]
+    # SmadjaPaul fork's exact-text agreement: approval can name the fingerprint
+    # of recipients, subjects and bodies, so edited text needs fresh approval.
+    exact = '\n'.join(str(item.get('to') or '') + '\n' + str(item.get('subject') or '')
+                      + '\n' + str(item.get('body') or '') for item in chosen)
     return {'count': len(chosen), 'limit': limit, 'from': from_address,
+            'fingerprint': hashlib.sha256(exact.encode()).hexdigest()[:16],
             'to': sorted({str(item.get('to') or item.get('broker') or '') for item in chosen if item.get('to') or item.get('broker')}),
             'refs': [str(item.get('ref')) for item in chosen if item.get('ref')]}
 
@@ -43,7 +49,7 @@ def approved(scope: Mapping[str, Any], env: Mapping[str, str] | None = None, ask
     same count the person approved, so a stale approval cannot cover a bigger batch."""
     env = os.environ if env is None else env
     given = str(env.get(APPROVED_ENV) or '').strip()
-    if given and given == str(scope.get('count')):
+    if given and given in (str(scope.get('count')), str(scope.get('fingerprint') or '')):
         return True
     if ask and prompts.can_ask():
         print('Send ' + str(scope.get('count')) + ' email(s) from ' + str(scope.get('from')) + ' to: '

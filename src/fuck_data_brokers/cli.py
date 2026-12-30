@@ -84,6 +84,17 @@ COMMANDS: list[tuple[str, str, list[tuple[str, dict[str, Any]]]]] = [
     ('agent-send', 'an agent\'s send behind the approval gate: dry-run unless the exact scope is approved', [
         ('--limit', dict(type=whole_number, default=20)),
         ('--send', dict(action='store_true', help='really send, only with approval for this exact count (see docs/agent-approval.md)'))]),
+    ('progress', 'how far along, who is overdue, who is due soon, and how many sending days are left', [
+        ('--per-day', dict(type=whole_number, default=10, help='letters sent a day, for the days-left estimate'))]),
+    ('record', 'a printable record of every request, or one by reference', [
+        ('ref', dict(nargs='?', default='', help='one req-... reference; leave out for all')),
+        ('--hide', dict(action='store_true', help='leave company names and their numbers out')),
+        ('--html', dict(action='store_true', help='write a printable record.html page instead'))]),
+    ('complaint', 'assemble a regulator complaint dossier for one request; sends nothing', [('ref', {})]),
+    ('listing', 'people-search sites to check by hand; this tool never visits them or searches your name', [
+        ('--note', dict(nargs=2, metavar=('SITE', 'found|gone'), help='note what you saw, for example listing --note spokeo.com gone'))]),
+    ('scam', 'check a link or message for scam signs, offline; the link is never visited', [
+        ('text', dict(nargs='?', default='', help='the link or message; leave out to paste it'))]),
     ('update', 'which version this is, and how to get a newer one; it changes nothing itself', []),
     ('password', 'is a password of yours in a known leak? only 5 characters of its fingerprint leave your computer', []),
     ('status', 'where things stand', []), ('more', 'free privacy steps and links for brokers that use browser or device IDs', []), ('mcp', 'run as an MCP server for your AI', []),
@@ -137,8 +148,9 @@ def run_cli(argv: Sequence[str] | None = None) -> int | None:
             reconfigure(errors='replace')
     if args.command in (None, 'mcp', 'update-list'):
         return menu.menu() if not args.command else mcp_server.mcp_serve() if args.command == 'mcp' else commands.do_update_list(args)
-    if args.command in ('update', 'password'):  # touch no state
-        return commands.attempt(commands.do_update if args.command == 'update' else commands.do_password)
+    if args.command in ('update', 'password', 'scam'):  # touch no state
+        return commands.attempt(commands.do_update if args.command == 'update' else commands.do_password
+                                if args.command == 'password' else lambda: commands.do_scam(args.text))
     try:
         with storage.one_at_a_time():
             return run_command(args)
@@ -196,6 +208,10 @@ def run_command(args: argparse.Namespace) -> int:
         'mailboxes': lambda: commands.do_mailboxes(state, args.action, args.address, args.provider, args.imap_host, args.imap_port, args.user, args.folders),
         'import': lambda: commands.do_import(state, args.action, args.target, args.dry_run), 'daily': lambda: commands.do_daily(state, args.notify),
         'agent-send': lambda: commands.do_agent_send(state, args.limit, dry_run=not args.send),
+        'progress': lambda: commands.do_progress(state, args.per_day),
+        'record': lambda: commands.do_record(state, args.ref, args.hide, args.html),
+        'complaint': lambda: commands.do_complaint(state, args.ref),
+        'listing': lambda: commands.do_listing(state, args.note),
         'teach': lambda: print('Learned. Rules you taught it: ' + str(replies.teach(state, args.kind, args.phrase)['rules_you_taught']) + '. Run "share" to give them to everyone.'),
         'share': lambda: print('\n'.join(replies.share(state)) or 'Nothing taught yet.'),
     }

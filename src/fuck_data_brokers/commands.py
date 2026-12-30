@@ -14,7 +14,7 @@ from pathlib import Path
 from collections.abc import Callable, Iterable
 from typing import TYPE_CHECKING, Any, cast
 
-from . import VERSION, addresses, agentgate, batch, cloudmail, coverage, errors, formcheck, imports, inbound, kinds, laws, mailboxes, mailsettings, notify, outbound, pages, person, prompts, records, regions, registry, replies, roster, storage, telecom, templates, tracker
+from . import VERSION, addresses, agentgate, batch, cloudmail, coverage, errors, formcheck, imports, inbound, kinds, laws, mailboxes, mailsettings, notify, outbound, pages, person, prompts, records, regions, registry, replies, report, roster, scam, storage, telecom, templates, tracker
 from .shapes import Profile, State
 
 
@@ -1111,5 +1111,74 @@ def do_agent_send(state: State, limit: int = 20, dry_run: bool = True) -> None:
     print(gate['said'])
     print('Scope: ' + str(scope['count']) + ' email(s) from ' + scope['from']
           + ' to ' + (', '.join(scope['to']) or 'nobody') + '.')
+    print('Exact-text fingerprint: ' + scope['fingerprint']
+          + ' (approve that exact text with FDB_AGENT_SEND_APPROVED=' + scope['fingerprint'] + ' for one run).')
     if not dry_run:
         do_send(state, limit)
+
+
+def do_progress(state: State, per_day: int = 10) -> None:
+    person.need_profile(state)
+    done = report.progress(state, per_day)
+    print(str(done['requests']) + ' request(s) to ' + str(done['brokers_known']) + ' known broker(s). '
+          + str(done['confirmed_deleted']) + ' confirmed deleted, ' + str(done['no_record']) + ' hold nothing, '
+          + str(done['opted_out_unconfirmed']) + ' opted out with deletion unconfirmed.')
+    print(str(done['not_yet_requested']) + ' not yet requested, about ' + str(done['sending_days_left'])
+          + ' sending day(s) at ' + str(per_day) + ' a day.')
+    due = report.deadlines(state)
+    for row in due['overdue']:
+        print('OVERDUE ' + row['company'] + ' (' + row['ref'] + '), answer due ' + row['due']
+              + ', ' + str(-row['days_left']) + ' day(s) ago.')
+    for row in due['due_soon']:
+        print('Due soon: ' + row['company'] + ' (' + row['ref'] + '), answer due ' + row['due']
+              + ' in ' + str(row['days_left']) + ' day(s).')
+    if not due['overdue'] and not due['due_soon']:
+        print('Nothing overdue or due in the next 14 days.' + (
+            ' Next answer due ' + due['next_due']['due'] + ' (' + due['next_due']['company'] + ').'
+            if due['next_due'] else ''))
+    print(done['note'])
+
+
+def do_record(state: State, ref: str = '', hide: bool = False, html_page: bool = False) -> None:
+    person.need_profile(state)
+    if html_page:
+        from . import storage as store
+        path = store.outbox('record.html')
+        path.write_text(report.record_html(state, ref, hide), encoding='utf-8')
+        print('Written: ' + str(path) + ' (printable, no scripts).')
+        return
+    print(report.record_text(state, ref, hide))
+
+
+def do_complaint(state: State, ref: str) -> None:
+    person.need_profile(state)
+    print(report.complaint_dossier(state, ref))
+
+
+def do_listing(state: State, note: list[str] | None = None) -> None:
+    person.need_profile(state)
+    if note:
+        done = report.note_listing(state, note[0], note[1])
+        print('Noted: ' + done['site'] + ' ' + done['result'] + ' on ' + done['day'] + '.')
+        return
+    done = report.listing_checklist(state)
+    for row in done['sites']:
+        print(row['site'] + '  ' + row['last_seen'] + ((' ' + row['checked']) if row['checked'] else '')
+              + (('  request sent to ' + row['request_sent_to']) if row['request_sent_to'] else ''))
+    print(done['note'] + ' Note what you saw: listing --note SITE found|gone.')
+
+
+def do_scam(text: str = '') -> None:
+    if not text:
+        print('Paste the link or message, then an empty line:')
+        lines = []
+        for line in sys.stdin:
+            if not line.strip():
+                break
+            lines.append(line.rstrip())
+        text = '\n'.join(lines)
+    done = scam.check(text)
+    for sign in done['signs']:
+        print('- ' + sign)
+    print(done['verdict'])
+    print(done['visited'])
