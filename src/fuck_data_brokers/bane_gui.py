@@ -27,21 +27,21 @@ body{font-family:ui-rounded,"Nunito",system-ui,sans-serif;background:#f6f1e7;col
 main{max-width:980px;margin:auto}header{position:sticky;top:0;background:#f6f1e7;padding:18px 0 10px;border-bottom:3px double #211d18;z-index:5}
 h1{font-family:Georgia,serif;font-size:38px;letter-spacing:-.02em;margin:0;text-wrap:balance}.tag{color:#6b6254;margin:4px 0}
 nav{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}nav a{color:#211d18;text-decoration:none;padding:10px 12px;min-height:44px;border:1px solid #d8cfbc;border-radius:999px;background:#fffdf7;transition:transform .18s cubic-bezier(.23,1,.32,1),background .18s}
-nav a:hover{background:#efe6d2}nav a:active{transform:scale(.98)}a:focus-visible,button:focus-visible,input:focus-visible{outline:3px solid #9f2318;outline-offset:2px}
-section{background:#fffdf7;border:1px solid #d8cfbc;padding:18px;margin:16px 0;border-radius:18px}
+nav a:hover{background:#efe6d2}nav a[aria-current=page]{background:#211d18;color:#fffdf7;border-color:#211d18;font-weight:650}nav a:active{transform:scale(.98)}a:focus-visible,button:focus-visible,input:focus-visible{outline:3px solid #9f2318;outline-offset:2px}
+section{background:#fffdf7;border:1px solid #d8cfbc;padding:18px;margin:16px 0;border-radius:18px}section:has(>details.texas){padding:6px 16px}details.texas{padding:0}details.texas summary{cursor:pointer;font-weight:650;min-height:36px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}details.texas summary span{font-weight:400;color:#6b6254}details.texas[open] summary{margin-bottom:8px}
 h2{font-size:20px;margin:0 0 12px;text-wrap:balance}p,li{line-height:1.55;text-wrap:pretty}
-table{border-collapse:collapse;width:100%}td,th{border-bottom:1px solid #e3dac7;padding:10px 8px;text-align:left;font-size:14px;vertical-align:top}
+table{border-collapse:collapse;width:100%}td,th{border-bottom:1px solid #e3dac7;padding:10px 8px;text-align:left;font-size:14px;vertical-align:top}th{white-space:nowrap;color:#6b6254;font-size:12px;letter-spacing:.02em}td.ref,td.state,td.sent,td.due,td.appeal_due{white-space:nowrap}td.ref{font-family:ui-monospace,monospace;font-size:12.5px}td.company{min-width:180px}td.next{color:#6b6254;white-space:nowrap}
 tr:hover td{background:#faf5ea}.counts{display:grid;grid-template-columns:repeat(auto-fit,minmax(128px,1fr));gap:10px}
-.count{border:1px solid #d8cfbc;border-radius:14px;padding:12px;background:#fbf7ec}.count b{display:block;font-size:28px;line-height:1}
-.bar{display:flex;height:14px;border-radius:999px;overflow:hidden;border:1px solid #d8cfbc;margin:12px 0}.bar i{display:block}
+.count{border:1px solid #d8cfbc;border-radius:14px;padding:12px;background:#fbf7ec}.count b{display:block;font-size:28px;line-height:1}.count .label{display:block;margin-top:6px;color:#6b6254;background:none;font-style:normal}.count.zero{opacity:.48;background:transparent;border-style:dashed}.count.zero b{font-size:20px;color:#6b6254}.count.hot{border-color:#9f2318}.note{color:#6b6254;background:none;font-style:normal}
+.bar{display:flex;height:16px;border-radius:999px;overflow:hidden;border:1px solid #b9ad93;background:#e9e1cf;margin:12px 0}.bar span{display:block;height:100%;min-width:0}.legend{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 14px}.legend .pill{background:#fffdf7;font-style:normal}.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;vertical-align:1px}
 .settled{background:#2b5a37}.attention{background:#9f2318}.waiting{background:#c9a227}.notasked{background:#d8cfbc}
-.pill{display:inline-block;padding:3px 9px;border-radius:999px;border:1px solid #d8cfbc;font-size:12px}
+.pill{display:inline-flex;align-items:center;padding:4px 10px;border-radius:999px;border:1px solid #d8cfbc;font-size:12px;background:none}.pill.zero{opacity:.5}
 .warn{color:#9f2318}.ok{color:#2b5a37}input,button{font:inherit;min-height:44px;border-radius:12px;border:1px solid #b9ad93;padding:10px 12px}
 button{background:#211d18;color:#fffdf7;cursor:pointer}pre{white-space:pre-wrap;font-family:ui-monospace,monospace;font-size:13px}
-.next{border-left:5px solid #9f2318}.skip{position:absolute;left:-9999px}.skip:focus{left:12px;top:12px;background:#fff;padding:10px;z-index:9}
+section.next{border-left:5px solid #9f2318}.skip{position:absolute;left:-9999px}.skip:focus{left:12px;top:12px;background:#fff;padding:10px;z-index:9}
 @media(max-width:640px){body{padding:0 12px 92px}h1{font-size:32px}table,thead,tbody,tr,td,th{display:block}th{display:none}td{border:0;padding:4px 0}tr{border-bottom:1px solid #e3dac7;padding:10px 0}
 nav{position:fixed;left:0;right:0;bottom:0;background:#fffdf7;border-top:1px solid #d8cfbc;padding:8px;justify-content:space-around;z-index:8}nav a{border:0;padding:10px 8px;font-size:13px}}
-@media(prefers-color-scheme:dark){body,header{background:#171410;color:#f0e8d8}section,nav a{background:#211d18;border-color:#4a4234;color:#f0e8d8}.tag{color:#b8ad99}td,th{border-color:#4a4234}tr:hover td{background:#29241d}.count{background:#29241d;border-color:#4a4234}}
+@media(prefers-color-scheme:dark){body,header{background:#171410;color:#f0e8d8}section,nav a{background:#211d18;border-color:#4a4234;color:#f0e8d8}.tag{color:#b8ad99}td,th{border-color:#4a4234}tr:hover td{background:#29241d}.count{background:#29241d;border-color:#4a4234}.count.zero{background:transparent}details.texas summary span,.count .label,td.next,th{color:#b8ad99}nav a[aria-current=page]{background:#f0e8d8;color:#171410}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 """
 
@@ -54,8 +54,10 @@ def _table(rows: list[dict[str, Any]], keys: list[str]) -> str:
     if not rows:
         return '<p>Nothing here.</p>'
     head = ''.join('<th>' + _esc(k.replace('_', ' ')) + '</th>' for k in keys)
-    body = ''.join('<tr>' + ''.join('<td>' + _esc(row.get(k, '')) + '</td>' for k in keys) + '</tr>'
-                   for row in rows)
+    short = {'Wait for the answer clock.': 'Waiting', 'Approve and send, or hold.': 'Approve or hold'}
+    body = ''.join('<tr>' + ''.join(
+        '<td class=' + k + '>' + _esc(short.get(str(row.get(k, '')), row.get(k, ''))) + '</td>'
+        for k in keys) + '</tr>' for row in rows)
     return '<table><tr>' + head + '</tr>' + body + '</table>'
 
 
@@ -68,15 +70,27 @@ def render(state: State, view: str = 'home', query: str = '') -> str:
              '<meta name=viewport content="width=device-width,initial-scale=1">'
              '<title>BrokerBane</title><style>' + CSS + '</style></head><body><main>',
              '<a class=skip href="#main">Skip to content</a><header><h1>BrokerBane</h1><p class=tag>' + _esc(brokerbane.TAGLINE) + '</p>',
-             '<nav aria-label="Views"><a href="/">Pipeline</a><a href="/?view=forms">Form queue</a>'
-             '<a href="/?view=egress">Egress</a><a href="/?view=memory">Memory</a>'
-             '<a href="/?view=digest">Digest</a><a href="/api/overview">JSON</a></nav></header><div id=main>',
-             '<section><h2>Texas law</h2><p>Place: <b>' + _esc(texas['place'].title() or 'not set')
+             '<nav aria-label="Views">'
+             + ''.join('<a href="' + href + '"'
+                       + (' aria-current=page' if key == view else '') + '>' + label + '</a>'
+                       for key, href, label in [('home', '/', 'Pipeline'),
+                                                ('forms', '/?view=forms', 'Form queue'),
+                                                ('egress', '/?view=egress', 'Egress'),
+                                                ('memory', '/?view=memory', 'Memory'),
+                                                ('digest', '/?view=digest', 'Digest'),
+                                                ('json', '/api/overview', 'JSON')])
+             + '</nav></header><div id=main>',
+             '<section><details class=texas><summary>Texas law <span>'
+             + _esc(texas['place'].title() or 'not set') + ' · ' + _esc(texas['law'] or 'none')
+             + ' · answer ' + _esc(texas['answer_days']) + 'd · appeal '
+             + _esc(texas['appeal_days']) + 'd</span></summary>'
+             '<p>Place: <b>' + _esc(texas['place'].title() or 'not set')
              + '</b>. Law: <b>' + _esc(texas['law'] or 'none') + '</b> (Texas Business and '
              'Commerce Code chapter 541). Answer in ' + _esc(texas['answer_days'])
              + ' days, appeal decision in ' + _esc(texas['appeal_days']) + ' days, regulator '
              + _esc(texas['regulator']) + '.</p><ul>'
-             + ''.join('<li>' + _esc(rule) + '</li>' for rule in texas['gui_rules']) + '</ul></section>']
+             + ''.join('<li>' + _esc(rule) + '</li>' for rule in texas['gui_rules'])
+             + '</ul></details></section>']
     if view == 'forms':
         queue = brokerbane.form_queue(state)
         parts.append('<section><h2>Form queue (' + str(queue['count']) + ')</h2>'
@@ -103,10 +117,34 @@ def render(state: State, view: str = 'home', query: str = '') -> str:
         parts.append('<section><h2>Daily digest</h2><pre>' + _esc(digest['text']) + '</pre></section>')
     else:
         board = brokerbane.pipeline(state)
-        counts = ''.join('<div class=count><b>' + str(board['counts'][name]) + '</b>'
-                         + _esc(name.replace('_', ' ')) + '</div>' for name in brokerbane.COLUMNS)
-        total=max(1,sum(board['counts'].values())); settled=board['counts'].get('confirmed',0)+board['counts'].get('no_record',0); attn=sum(board['counts'].get(k,0) for k in ('form_needed','authorization_needed','overdue','ag_ready')); wait=board['counts'].get('sent_waiting',0); parts.append('<section class=next><h2>Pipeline</h2><div class=bar role=img aria-label="status bar"><i class=settled style="width:'+str(100*settled/total)+'%"</i><i class=attention style="width:'+str(100*attn/total)+'%"</i><i class=waiting style="width:'+str(100*wait/total)+'%"</i><i class=notasked style="width:'+str(100*board['counts'].get('not_asked',0)/total)+'%"</i></div><p><span class=pill>settled '+str(settled)+'</span> <span class=pill>attention '+str(attn)+'</span> <span class=pill>waiting '+str(wait)+'</span> <span class=pill>not asked '+str(board['counts'].get('not_asked',0))+'</span></p><div class=counts>' + counts + '</div><p>'
-                     + _esc(board['note']) + '</p></section>')
+        counts = ''.join(
+            '<div class="count' + (' zero' if not board['counts'][name] else '')
+            + (' hot' if name in ('form_needed', 'authorization_needed', 'overdue', 'ag_ready')
+               and board['counts'][name] else '') + '"><b>' + str(board['counts'][name])
+            + '</b><span class=label>' + _esc(name.replace('_', ' ')) + '</span></div>'
+            for name in brokerbane.COLUMNS)
+        total = max(1, sum(board['counts'].values()))
+        settled = board['counts'].get('confirmed', 0) + board['counts'].get('no_record', 0)
+        attn = sum(board['counts'].get(k, 0) for k in
+                   ('form_needed', 'authorization_needed', 'overdue', 'ag_ready'))
+        wait = board['counts'].get('sent_waiting', 0)
+        not_asked = board['counts'].get('not_asked', 0)
+        segments = [('settled', settled), ('attention', attn),
+                    ('waiting', wait), ('notasked', not_asked)]
+        bar = ''.join('<span class=' + cls + ' style="width:'
+                      + format(100 * value / total, '.2f') + '%"></span>'
+                      for cls, value in segments if value)
+        legend = ''.join(
+            '<span class="pill' + (' zero' if not value else '') + '"><span class="dot '
+            + cls + '"></span>' + label + ' ' + str(value) + '</span>'
+            for cls, label, value in [('settled', 'settled', settled),
+                                      ('attention', 'attention', attn),
+                                      ('waiting', 'waiting', wait),
+                                      ('notasked', 'not asked', not_asked)])
+        parts.append('<section class=next><h2>Pipeline</h2>'
+                     '<div class=bar role=img aria-label="Pipeline status">' + bar + '</div>'
+                     '<p class=legend>' + legend + '</p><div class=counts>' + counts
+                     + '</div><p class=note>' + _esc(board['note']) + '</p></section>')
         for name in brokerbane.COLUMNS:
             if board['columns'][name] and name != 'not_asked':
                 parts.append('<section><h2>' + _esc(name.replace('_', ' ')) + ' ('
