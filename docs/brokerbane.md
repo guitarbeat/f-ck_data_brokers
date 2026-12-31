@@ -75,3 +75,43 @@ itself against the same source of truth.
 - Tor, media, and unrelated upstream-author projects: no broker value.
 - Breach checks that send an address out, and scheduled website watching:
   outbound by default is the opposite of the egress ledger's point.
+
+## GUI, digest, forms, packets, sync
+
+- **GUI** (`gui`, `src/fuck_data_brokers/bane_gui.py`): read-only, stdlib
+  only, loopback by default. Pipeline, form queue, egress, memory search,
+  digest, and Texas law status, plus JSON at `/api/overview`, `/api/pipeline`,
+  `/api/egress`, `/api/memory`, `/api/forms`, `/api/digest`, `/api/recheck`,
+  `/api/texas`. Texas shows as Texas with law `tx_541`, never Choose, because
+  this fork's law table knows Texas. Optional `FDB_BANE_TOKEN` gates every
+  page. POST is refused: sends and approvals stay in CLI/MCP. Phone access:
+  `tailscale serve --bg --https=8080 http://127.0.0.1:8080`, tailnet only,
+  never Funnel.
+- **Record reply** (`record-reply REF confirmed "broker words"`,
+  `fdb_record_reply`): records a reply read elsewhere, for example a
+  confirmation email that never entered state. Evidence is required and
+  quoted. Outcomes: confirmed, no_record, suppressed, form, authorization,
+  refused, acknowledged. Confirmed means the broker said deletion or
+  opt-out was processed.
+- **Form queue** (`form-queue`, `fdb_form_queue`): form-state requests first,
+  then form-only brokers not yet asked. Allowed fields and hard stops travel
+  with the queue: no birth date, identity document, payment, account,
+  agreement, or signing the person's name under penalty of perjury.
+- **AG packet** (`ag-packet REF`, `fdb_ag_packet`): Texas Attorney General
+  readiness checks (tx_541 request, 45-day clock or refusal, appeal sent,
+  60-day decision window), the complaint dossier, filing page and steps.
+  Files nothing.
+- **Daily digest** (`digest`, `fdb_digest`): pipeline counts, overdue,
+  form queue, rechecks and listing checks due, egress chain, next batch
+  candidates. Sends nothing.
+- **Backup / restore / sync** (`backup`, `restore FILE [--apply]`,
+  `sync-plan`): hashed bundle for moving records between machines, preview
+  before any swap, one writer at a time, verify pipeline counts on both
+  sides. The GUI is a view; `state.json` is the record.
+- **SSH helper** (`ssh-helper`): Remote Login setup, key permissions
+  (`.ssh` 700, `authorized_keys` 600), quarantine removal, fingerprint
+  check, server log command, Tailscale Serve for the GUI, and how to revoke.
+  Printed steps only.
+- **Mailbox wizard** (`mailbox-wizard`, `fdb_mailbox_wizard`): dedicated
+  sending mailbox plus read-only lookup mailbox, reply-only, app passwords
+  from the environment only. Full guide: `docs/dedicated-mailbox.md`.

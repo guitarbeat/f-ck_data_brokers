@@ -364,3 +364,231 @@ def overview(state: State) -> dict[str, Any]:
             'egress': {key: egress(state)[key] for key in ('by_kind', 'total_bytes', 'chain_ok')},
             'memory_facts': len(state.get('case_memory', [])),
             'open_agent_tasks': sum(1 for t in state.get('agent_tasks', []) if t.get('state') == 'open')}
+
+
+# --- Reply recording, form queue, AG packet, digest -------------------------
+
+REPLY_OUTCOMES = {
+    'confirmed': 'done', 'deleted': 'done', 'done': 'done',
+    'no_record': 'no_record', 'no-record': 'no_record', 'hold_nothing': 'no_record',
+    'suppressed': 'suppressed', 'opted_out': 'suppressed',
+    'form': 'form', 'form_needed': 'form', 'authorization': 'form_blocked',
+    'authorization_needed': 'form_blocked', 'refused': 'refused',
+    'acknowledged': 'acknowledged', 'id_wall': 'id_wall', 'bounced': 'bounced',
+}
+
+
+def record_reply(state: State, ref: str, outcome: str, evidence: str,
+                 their_ref: str = '', day: str = '') -> dict[str, Any]:
+    """Record a broker reply read somewhere else (for example a confirmation
+    that arrived by email and never entered state, like a confirmed deletion
+    with no answers recorded). Evidence is required: the broker's own words,
+    shortened. Confirmed means the broker said so, never inferred."""
+    request = state.get('requests', {}).get(ref)
+    if not request:
+        raise errors.Oops('No request with reference ' + ref + '.')
+    key = REPLY_OUTCOMES.get(str(outcome).strip().lower().replace(' ', '_'))
+    if not key:
+        raise errors.Oops('Outcome is one of: ' + ', '.join(sorted(set(REPLY_OUTCOMES))) + '.')
+    evidence = ' '.join(str(evidence).split())
+    if len(evidence) < 8:
+        raise errors.Oops('Evidence required: quote the broker words that prove this outcome.')
+    when = day or clock.day(clock.now())
+    request['state'] = key
+    if key in SETTLED:
+        request['settled_at'] = clock.now()
+        request.pop('relisted', None)
+    if their_ref:
+        request['their_ref'] = their_ref
+    request.setdefault('answers', []).append(
+        {'kind': key, 'day': when, 'evidence': evidence[:500], 'source': 'recorded_by_hand'})
+    request.setdefault('log', []).append(
+        when + ' Reply recorded by hand: ' + tracker.STATE_WORDS.get(key, key) + '. ' + evidence[:240])
+    add_fact(state, _company(state, request) + ' ' + ref + ': '
+             + tracker.STATE_WORDS.get(key, key) + ' on ' + when + '. ' + evidence[:200],
+             ref=ref, kind='reply')
+    return {'ref': ref, 'company': _company(state, request), 'state': key,
+            'shown': tracker.STATE_WORDS.get(key, key), 'day': when,
+            'next': _next_step(request)}
+
+
+def form_queue(state: State, limit: int = 50) -> dict[str, Any]:
+    """Brokers that need a web form: form-state requests first, then
+    not-asked brokers with a page but no email. Allowed fields and hard
+    stops travel with every row, so an agent never improvises identifiers."""
+    rows = []
+    asked = set()
+    for request in state.get('requests', {}).values():
+        asked.add(request['broker'])
+        if request.get('state') in ('form', 'form_blocked', 'id_wall'):
+            broker = state.get('brokers', {}).get(request['broker']) or {}
+            rows.append({'company': _company(state, request), 'ref': request['ref'],
+                         'state': tracker.STATE_WORDS.get(request['state'], request['state']),
+                         'page': broker.get('page') or broker.get('website', ''),
+                         'next': _next_step(request)})
+    for key, broker in state.get('brokers', {}).items():
+        if key not in asked and not (broker or {}).get('email') and (broker or {}).get('page'):
+            rows.append({'company': (broker or {}).get('name', key), 'ref': '',
+                         'state': 'not asked, form only', 'page': broker.get('page', ''),
+                         'next': 'Submit their privacy form as the assistant, or appeal by email.'})
+    rows.sort(key=lambda row: (bool(row['ref']) is False, row['company'].lower()))
+    return {'count': len(rows), 'rows': rows[:max(0, limit)],
+            'allowed_fields': ['full legal name', 'lookup email', 'agent email',
+                               'phone, street, ZIP only when the form requires them and the person approved'],
+            'hard_stops': ['birth date', 'identity document', 'payment', 'account creation',
+                           'agreement', 'signing the person name under penalty of perjury'],
+            'note': 'A submitted form is not a deletion. Record the confirmation, then wait for the broker to confirm.'}
+
+
+def ag_packet(state: State, ref: str) -> dict[str, Any]:
+    """Texas Attorney General complaint packet for one request: dossier,
+    readiness checks, and filing steps. Sends and files nothing."""
+    request = state.get('requests', {}).get(ref)
+    if not request:
+        raise errors.Oops('No request with reference ' + ref + '.')
+    now = clock.now()
+    appeal_due = request.get('appeal_at', 0) + APPEAL_DAYS * clock.DAY if request.get('appeal_at') else 0
+    checks = [
+        {'check': 'request sent under tx_541', 'ok': request.get('law') == 'tx_541' and bool(request.get('sent_at'))},
+        {'check': '45-day answer clock passed or refusal on record',
+         'ok': bool(request.get('due_at') and request['due_at'] < now) or request.get('state') == 'refused'},
+        {'check': 'appeal sent (541.053)', 'ok': bool(request.get('appeal_at'))},
+        {'check': '60-day appeal decision window passed',
+         'ok': bool(appeal_due and appeal_due < now)},
+        {'check': 'broker gave AG complaint mechanism (541.053(d)) or failed to',
+         'ok': True},
+    ]
+    ready = all(item['ok'] for item in checks[:4])
+    return {'ref': ref, 'company': _company(state, request), 'ready': ready,
+            'checks': checks, 'dossier': report.complaint_dossier(state, ref),
+            'file_at': 'https://www.texasattorneygeneral.gov/consumer-protection/file-consumer-complaint',
+            'steps': ['Choose the privacy complaint form.',
+                      'Attach the request letter, every reply, the appeal, and any form confirmation.',
+                      'State dates plainly: sent, answer due, appeal sent, decision due.',
+                      'Ask for enforcement under chapter 541; there is no private right of action.'],
+            'note': 'Packet only. Nothing is filed until the person files it.'}
+
+
+def daily_digest(state: State, per_day: int = 10) -> dict[str, Any]:
+    """One plain digest for the morning: counts, clocks, queues, next batch.
+    Counts and company names only from local records; sends nothing."""
+    over = overview(state)
+    board = pipeline(state)
+    due = report.deadlines(state)
+    forms = form_queue(state)
+    lines = ['BrokerBane daily digest, ' + clock.day(clock.now()),
+             'Pipeline: ' + ', '.join(name.replace('_', ' ') + ' ' + str(count)
+                                      for name, count in board['counts'].items() if count) + '.',
+             'Overdue: ' + str(len(due['overdue'])) + '. Due soon: ' + str(len(due['due_soon']))
+             + '. Form queue: ' + str(forms['count']) + '. Rechecks due: '
+             + str(over['rechecks_due']) + '. Listing checks due: ' + str(over['listings_due']) + '.',
+             'Egress chain ' + ('ok' if over['egress']['chain_ok'] else 'BROKEN') + ': '
+             + str(over['egress']['by_kind'] or 'nothing recorded yet') + '.']
+    for card in board['columns']['overdue'][:5]:
+        lines.append('OVERDUE ' + card['company'] + ' ' + card['ref'] + ', due ' + card['due'] + '.')
+    for card in board['columns']['ag_complaint_ready'][:5]:
+        lines.append('AG packet ready: ' + card['company'] + ' ' + card['ref'] + '.')
+    nxt = board['columns']['not_asked'][:per_day]
+    if nxt:
+        lines.append('Next batch candidates: ' + ', '.join(c['company'] for c in nxt) + '.')
+    lines.append('A sent letter is not a deletion. Confirmed means the broker said so.')
+    return {'day': clock.day(clock.now()), 'text': '\n'.join(lines),
+            'pipeline_counts': board['counts'], 'overdue': len(due['overdue']),
+            'form_queue': forms['count'], 'rechecks_due': over['rechecks_due'],
+            'next_batch': [card['company'] for card in nxt]}
+
+
+# --- Backup, restore, sync, SSH, mailbox wizard ------------------------------
+
+def backup_bundle(state: State) -> dict[str, Any]:
+    """Portable backup of the whole state with a content hash, for moving
+    between the VM and a Mac mini. Contains records: treat like the state."""
+    body = json.dumps(state, sort_keys=True)
+    return {'format': 'brokerbane-backup', 'version': 1, 'day': clock.day(clock.now()),
+            'sha256': hashlib.sha256(body.encode()).hexdigest(),
+            'counts': {'requests': len(state.get('requests', {})),
+                       'brokers': len(state.get('brokers', {})),
+                       'case_memory': len(state.get('case_memory', [])),
+                       'egress_entries': len(state.get('egress_ledger', []))},
+            'state': state}
+
+
+def restore_preview(bundle: Mapping[str, Any], current: State | None = None) -> dict[str, Any]:
+    """Verify a backup and preview what restoring it would change. Applies
+    nothing; the person approves the swap after seeing counts and hashes."""
+    if bundle.get('format') != 'brokerbane-backup' or not isinstance(bundle.get('state'), dict):
+        raise errors.Oops('Not a BrokerBane backup bundle.')
+    state = bundle['state']
+    digest = hashlib.sha256(json.dumps(state, sort_keys=True).encode()).hexdigest()
+    if bundle.get('sha256') and bundle['sha256'] != digest:
+        raise errors.Oops('Backup hash does not match its contents. Do not restore it.')
+    preview = {'ok': True, 'sha256': digest, 'day': bundle.get('day', ''),
+               'counts': {'requests': len(state.get('requests', {})),
+                          'brokers': len(state.get('brokers', {}))},
+               'place': (state.get('profile') or {}).get('place', ''),
+               'texas': texas_gui_status(state)}
+    if current is not None:
+        preview['current_counts'] = {'requests': len(current.get('requests', {})),
+                                     'brokers': len(current.get('brokers', {}))}
+        preview['request_delta'] = preview['counts']['requests'] - preview['current_counts']['requests']
+    preview['next'] = 'Back up current state first, then swap state.json, then run bane and pipeline to verify counts.'
+    return preview
+
+
+def sync_plan(host: str = 'mac-mini', remote_home: str = '~/Projects/cosmo-grok-queue') -> dict[str, Any]:
+    """Mac mini sync recipe: one writer at a time, hash before and after.
+    Commands are printed for the person/agent to run; nothing runs here."""
+    return {'host': host, 'rule': 'One writer at a time. The GUI is a view; state.json is the record.',
+            'push': ['python fuck_data_brokers.py backup > brokerbane-backup.json',
+                     'scp brokerbane-backup.json ' + host + ':' + remote_home + '/',
+                     'ssh ' + host + ' "cd ' + remote_home + ' && python3 -m fuck_data_brokers restore brokerbane-backup.json"'],
+            'pull': ['ssh ' + host + ' "cd ' + remote_home + ' && python3 -m fuck_data_brokers backup" > brokerbane-backup.json',
+                     'python fuck_data_brokers.py restore brokerbane-backup.json'],
+            'verify': ['Compare sha256 in the bundle before and after.',
+                       'Run bane on both sides; pipeline counts must match.',
+                       'Never edit state.json by hand on either side.']}
+
+
+def ssh_helper(host: str = 'mac-mini', user: str = '', key_comment: str = 'hatch') -> dict[str, Any]:
+    """SSH setup and permission-denied diagnosis, as printed steps. The usual
+    cause after a key is added: ~/.ssh or authorized_keys permissions, a
+    quarantined key file, or Remote Login limited to other users."""
+    target = (user + '@' if user else '') + host
+    return {'target': target,
+            'setup': ['On the Mac: System Settings, General, Sharing, Remote Login on, allow only your user.',
+                      'mkdir -p ~/.ssh && chmod 700 ~/.ssh',
+                      'cat cosmo.pub >> ~/.ssh/authorized_keys && chmod 600 ~/.ssh/authorized_keys',
+                      'xattr -d com.apple.quarantine ~/.ssh/authorized_keys 2>/dev/null; true',
+                      'ssh ' + target + ' hostname'],
+            'diagnose_permission_denied': [
+                'ls -ld ~ ~/.ssh ~/.ssh/authorized_keys   # home not group-writable, .ssh 700, file 600',
+                'ssh-keygen -lf ~/.ssh/authorized_keys   # fingerprint must match the client key',
+                'grep ' + key_comment + ' ~/.ssh/authorized_keys   # the exact public key line is present',
+                'sudo log show --predicate \'process == "sshd"\' --last 10m   # server-side reason',
+                'Client verbose: ssh -v ' + target + ' hostname   # which key was offered'],
+            'tailscale': ['tailscale serve --bg --https=8080 http://127.0.0.1:8080   # GUI, tailnet only',
+                          'tailscale serve --https=8080 off   # remove it',
+                          'Never tailscale funnel for records.'],
+            'revoke': 'Remove the line ending in ' + key_comment + ' from ~/.ssh/authorized_keys.'}
+
+
+def mailbox_wizard(main_address: str = '', lookup_address: str = '') -> dict[str, Any]:
+    """Dedicated mailbox setup as steps, matching docs/dedicated-mailbox.md.
+    The person creates the account and verifies it; passwords never enter
+    this tool's files, only the environment or a terminal prompt."""
+    return {'main': main_address or 'the dedicated sending mailbox',
+            'lookup': lookup_address or 'the address brokers already hold',
+            'steps': [
+                '1. Person creates the dedicated mailbox and finishes phone/identity verification.',
+                '2. Turn on 2-Step Verification, make an app password. Account password never goes here.',
+                '3. setup: email = dedicated, other email = lookup, reply-only = y, place = texas.',
+                '4. setup --mail smtp (or bridge for Proton Mail Bridge on the same computer).',
+                '5. mailboxes add <lookup> --provider gmail   # read-only, catches confirmation links',
+                '6. mailboxes test   # signs in and checks folders, sends nothing',
+                '7. FDB_SMTP_PASS=... daily   # main + read-only, deduped, counts-only summary',
+                '8. agent-send --limit 10   # dry-run card first; approve exact scope to send'],
+            'rules': ['App passwords from environment or prompt, never saved, never in chat.',
+                      'Dedicated mailbox sends at provider pace; that is the 10-a-day bypass.',
+                      'Confirmation links land in the lookup mailbox; daily read catches them.',
+                      'Outlook/Hotmail/Live cannot be read over IMAP here.'],
+            'docs': 'docs/dedicated-mailbox.md'}

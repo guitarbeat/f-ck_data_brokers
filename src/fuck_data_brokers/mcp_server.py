@@ -67,6 +67,13 @@ TOOLS = [
     ('fdb_pipeline', 'Pipeline board data: every request in one column with due and appeal clocks, plus not-asked count. A GUI renders this; it sends nothing.', {}, []),
     ('fdb_egress', 'Egress ledger: exactly what was recorded leaving this machine, hash-chained. No letter bodies or credentials.', {}, []),
     ('fdb_recheck', 'Settled brokers due a suppression recheck. Note found or gone only after checking; found reopens the case as relisted.', {'ref': 'Request reference to note', 'result': 'found or gone'}, []),
+    ('fdb_digest', 'BrokerBane daily digest: pipeline counts, overdue, form queue, rechecks due, next batch. Sends nothing.', {}, []),
+    ('fdb_form_queue', 'Brokers needing a web form, with allowed fields and hard stops (no birth date, ID, payment, account, agreement, perjury signature). A submitted form is not a deletion.', {}, []),
+    ('fdb_record_reply', 'Record a broker reply read elsewhere, with the broker words as evidence. Confirmed only when the broker said deletion/opt-out processed.', {'ref': 'Request reference', 'outcome': 'confirmed, no_record, suppressed, form, authorization, refused, acknowledged', 'evidence': 'Broker words proving it, quoted', 'their_ref': 'Their reference number if given'}, ['ref', 'outcome', 'evidence']),
+    ('fdb_ag_packet', 'Texas Attorney General complaint packet for one request: readiness checks, dossier, filing steps. Files nothing.', {'ref': 'Request reference'}, ['ref']),
+    ('fdb_backup', 'BrokerBane backup bundle counts and hash for Mac mini sync. Full bundle via CLI backup; records stay local.', {}, []),
+    ('fdb_sync_plan', 'Mac mini sync and SSH helper steps. Printed only, nothing runs.', {'host': 'Host name, default mac-mini'}, []),
+    ('fdb_mailbox_wizard', 'Dedicated mailbox setup steps. Person creates account and verifies; app passwords from environment only.', {}, []),
     ('fdb_chase','Write reminders for brokers past their deadline, and list where to complain about the ones that refused twice.', {}, []),
 ]
 
@@ -151,7 +158,16 @@ def run_tool(name: str, args: dict[str, Any]) -> dict[str, Any]:
         'fdb_pipeline': lambda: brokerbane.pipeline(state),
         'fdb_egress': lambda: brokerbane.egress(state),
         'fdb_recheck': lambda: (brokerbane.mark_recheck(state, args.get('ref', ''), args.get('result', ''))
-                                if str(args.get('ref', '')).strip() else brokerbane.recheck_queue(state)), 'fdb_import_brokers': lambda: {**roster.load_brokers(state), 'credit': registry.REGISTRY_CREDIT},
+                                if str(args.get('ref', '')).strip() else brokerbane.recheck_queue(state)),
+        'fdb_digest': lambda: brokerbane.daily_digest(state),
+        'fdb_form_queue': lambda: brokerbane.form_queue(state),
+        'fdb_record_reply': lambda: brokerbane.record_reply(state, args.get('ref', ''), args.get('outcome', ''), args.get('evidence', ''), args.get('their_ref', '')),
+        'fdb_ag_packet': lambda: brokerbane.ag_packet(state, args.get('ref', '')),
+        'fdb_backup': lambda: {k: v for k, v in brokerbane.backup_bundle(state).items() if k != 'state'},
+        'fdb_sync_plan': lambda: {'sync': brokerbane.sync_plan(args.get('host', 'mac-mini') or 'mac-mini'),
+                                  'ssh': brokerbane.ssh_helper(args.get('host', 'mac-mini') or 'mac-mini')},
+        'fdb_mailbox_wizard': lambda: brokerbane.mailbox_wizard(
+            (state.get('profile') or {}).get('email', ''), (state.get('profile') or {}).get('email2', '')), 'fdb_import_brokers': lambda: {**roster.load_brokers(state), 'credit': registry.REGISTRY_CREDIT},
         'fdb_add_broker': lambda: {'added': roster.add_broker(state, args.get('name', ''), args.get('email', ''), args.get('website', ''), by_assistant=True),
                                    'tell_the_person': 'You can write a letter for this company, but fdb_send will not send it: the person looks at the address on their send page and sends it themselves.'},
         'fdb_find_brokers': lambda: roster.find_brokers(state, args.get('text', ''), kind=args.get('type', ''), way=args.get('optout', '')), 'fdb_form_demands_id': lambda: tracker.form_demands_id(state, args.get('ref', '')), 'fdb_check_form': lambda: formcheck.form_check(state, args.get('ref', ''), args.get('url', '')),

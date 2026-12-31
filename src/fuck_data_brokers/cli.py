@@ -104,6 +104,26 @@ COMMANDS: list[tuple[str, str, list[tuple[str, dict[str, Any]]]]] = [
     ('pipeline', 'every request on a board: not asked, sent, replied, form needed, confirmed, overdue', []),
     ('recheck', 'settled brokers due a recheck, because brokers collect people again', [
         ('--note', dict(nargs=2, metavar=('REF', 'found|gone'), help='note a recheck result'))]),
+    ('gui', 'BrokerBane read-only GUI: pipeline, egress, memory, forms, digest, Texas law', [
+        ('--host', dict(default='127.0.0.1', help='bind address; loopback unless Tailscale Serve fronts it')),
+        ('--port', dict(type=int, default=8080))]),
+    ('digest', 'BrokerBane daily digest: counts, clocks, form queue, next batch; sends nothing', [
+        ('--per-day', dict(type=whole_number, default=10))]),
+    ('form-queue', 'brokers needing a web form, with allowed fields and hard stops', [
+        ('--limit', dict(type=whole_number, default=50))]),
+    ('record-reply', 'record a broker reply read elsewhere, with their words as evidence', [
+        ('ref', {}), ('outcome', dict(help='confirmed, no_record, suppressed, form, authorization, refused, acknowledged')),
+        ('evidence', dict(help='the broker words proving it, quoted')),
+        ('--their-ref', dict(default='', help='their own reference number, if they gave one'))]),
+    ('ag-packet', 'Texas Attorney General complaint packet for one request; files nothing', [('ref', {})]),
+    ('backup', 'print a BrokerBane backup bundle with hash, to move records between machines', []),
+    ('restore', 'preview a BrokerBane backup bundle; --apply swaps it in after a safety backup', [
+        ('file', {}), ('--apply', dict(action='store_true'))]),
+    ('sync-plan', 'Mac mini sync recipe: one writer, hashes, verify counts', [
+        ('--host', dict(default='mac-mini'))]),
+    ('ssh-helper', 'SSH setup and permission-denied diagnosis steps; runs nothing', [
+        ('--host', dict(default='mac-mini')), ('--user', dict(default=''))]),
+    ('mailbox-wizard', 'dedicated mailbox setup steps; passwords stay in the environment', []),
     ('update', 'which version this is, and how to get a newer one; it changes nothing itself', []),
     ('password', 'is a password of yours in a known leak? only 5 characters of its fingerprint leave your computer', []),
     ('status', 'where things stand', []), ('more', 'free privacy steps and links for brokers that use browser or device IDs', []), ('mcp', 'run as an MCP server for your AI', []),
@@ -160,6 +180,9 @@ def run_cli(argv: Sequence[str] | None = None) -> int | None:
     if args.command in ('update', 'password', 'scam'):  # touch no state
         return commands.attempt(commands.do_update if args.command == 'update' else commands.do_password
                                 if args.command == 'password' else lambda: commands.do_scam(args.text))
+    if args.command == 'gui':
+        from . import bane_gui
+        return commands.attempt(lambda: bane_gui.serve(storage.load, args.host, args.port))
     try:
         with storage.one_at_a_time():
             return run_command(args)
@@ -226,6 +249,15 @@ def run_command(args: argparse.Namespace) -> int:
         'egress': lambda: commands.do_egress(state),
         'pipeline': lambda: commands.do_pipeline(state),
         'recheck': lambda: commands.do_recheck(state, args.note),
+        'digest': lambda: commands.do_digest(state, args.per_day),
+        'form-queue': lambda: commands.do_form_queue(state, args.limit),
+        'record-reply': lambda: commands.do_record_reply(state, args.ref, args.outcome, args.evidence, args.their_ref),
+        'ag-packet': lambda: commands.do_ag_packet(state, args.ref),
+        'backup': lambda: commands.do_backup(state),
+        'restore': lambda: commands.do_restore(state, args.file, args.apply),
+        'sync-plan': lambda: commands.do_sync_plan(args.host),
+        'ssh-helper': lambda: commands.do_ssh_helper(args.host, args.user),
+        'mailbox-wizard': lambda: commands.do_mailbox_wizard(state),
         'teach': lambda: print('Learned. Rules you taught it: ' + str(replies.teach(state, args.kind, args.phrase)['rules_you_taught']) + '. Run "share" to give them to everyone.'),
         'share': lambda: print('\n'.join(replies.share(state)) or 'Nothing taught yet.'),
     }

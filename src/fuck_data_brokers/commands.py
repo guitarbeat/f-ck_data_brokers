@@ -1255,3 +1255,107 @@ def do_recheck(state: State, note: list[str] | None = None) -> None:
         print(('DUE  ' if row['due'] else '     ') + row['company'] + ' ' + row['ref'] + ' '
               + row['state'] + ', recheck due ' + row['recheck_due'])
     print(done['note'] + ' Note one: recheck --note REF found|gone.')
+
+
+def do_digest(state: State, per_day: int = 10) -> None:
+    person.need_profile(state)
+    print(brokerbane.daily_digest(state, per_day)['text'])
+
+
+def do_form_queue(state: State, limit: int = 50) -> None:
+    person.need_profile(state)
+    done = brokerbane.form_queue(state, limit)
+    for row in done['rows']:
+        print(row['company'] + ((' ' + row['ref']) if row['ref'] else '') + '  ' + row['state']
+              + (('  ' + row['page']) if row['page'] else '') + '  - ' + row['next'])
+    print('Allowed: ' + '; '.join(done['allowed_fields']) + '.')
+    print('Hard stops: ' + ', '.join(done['hard_stops']) + '.')
+    print(done['note'])
+
+
+def do_record_reply(state: State, ref: str, outcome: str, evidence: str, their_ref: str = '') -> None:
+    person.need_profile(state)
+    done = brokerbane.record_reply(state, ref, outcome, evidence, their_ref)
+    print(done['company'] + ' ' + done['ref'] + ': ' + done['shown'] + ' on ' + done['day']
+          + '. Next: ' + done['next'])
+
+
+def do_ag_packet(state: State, ref: str) -> None:
+    person.need_profile(state)
+    done = brokerbane.ag_packet(state, ref)
+    print('AG packet for ' + done['company'] + ' ' + done['ref'] + ': '
+          + ('ready' if done['ready'] else 'not ready yet') + '.')
+    for item in done['checks']:
+        print(('  ok   ' if item['ok'] else '  wait ') + item['check'])
+    print(done['dossier'])
+    print('File at ' + done['file_at'])
+    for step in done['steps']:
+        print('- ' + step)
+    print(done['note'])
+
+
+def do_backup(state: State) -> None:
+    person.need_profile(state)
+    import json as _json
+    print(_json.dumps(brokerbane.backup_bundle(state), indent=2))
+
+
+def do_restore(state: State, file: str, apply: bool = False) -> None:
+    """Preview by default. --apply replaces state contents in place (the CLI
+    then saves), after printing the preview. Current state should be backed
+    up first; the preview says so."""
+    import json as _json
+    from pathlib import Path as _Path
+    bundle = _json.loads(_Path(file).read_text(encoding='utf-8'))
+    preview = brokerbane.restore_preview(bundle, state)
+    print('Backup from ' + (preview['day'] or 'unknown day') + ': '
+          + str(preview['counts']['requests']) + ' request(s), '
+          + str(preview['counts']['brokers']) + ' broker(s), place '
+          + (preview['place'] or 'not set') + ', hash ok.')
+    print(preview['next'])
+    if not apply:
+        print('Preview only. Re-run with --apply to swap it in.')
+        return
+    incoming = bundle['state']
+    state.clear()
+    state.update(incoming)
+    print('Restored. Run "bane" and "pipeline" to verify counts.')
+
+
+def do_sync_plan(host: str = 'mac-mini') -> None:
+    done = brokerbane.sync_plan(host)
+    print(done['rule'])
+    print('Push:')
+    for line in done['push']:
+        print('  ' + line)
+    print('Pull:')
+    for line in done['pull']:
+        print('  ' + line)
+    for line in done['verify']:
+        print('- ' + line)
+
+
+def do_ssh_helper(host: str = 'mac-mini', user: str = '') -> None:
+    done = brokerbane.ssh_helper(host, user)
+    print('Target: ' + done['target'])
+    print('Setup:')
+    for line in done['setup']:
+        print('  ' + line)
+    print('Permission denied? Check in order:')
+    for line in done['diagnose_permission_denied']:
+        print('  ' + line)
+    print('Tailscale:')
+    for line in done['tailscale']:
+        print('  ' + line)
+    print('Revoke: ' + done['revoke'])
+
+
+def do_mailbox_wizard(state: State) -> None:
+    profile = state.get('profile') or {}
+    done = brokerbane.mailbox_wizard(profile.get('email', ''), profile.get('email2', ''))
+    print('Main (sends): ' + done['main'] + '. Lookup (read-only): ' + done['lookup'] + '.')
+    for step in done['steps']:
+        print(step)
+    for rule in done['rules']:
+        print('- ' + rule)
+    print('Full guide: ' + done['docs'])

@@ -115,3 +115,83 @@ class BrokerBane(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class BrokerBaneMore(unittest.TestCase):
+    def test_record_reply_confirmed_needs_evidence(self):
+        from fuck_data_brokers import brokerbane as bb
+        st = state()
+        with self.assertRaises(errors.Oops):
+            bb.record_reply(st, 'req-2', 'confirmed', 'ok')
+        done = bb.record_reply(st, 'req-2', 'confirmed',
+                               'deletion and opt-out successfully processed, suppression list added')
+        assert done['state'] == 'done' and st['requests']['req-2']['settled_at']
+        assert bb.pipeline(st)['counts']['confirmed'] == 2
+        assert 'successfully processed' in bb.search_memory(st, 'Late Co processed')['facts'][0]['text']
+
+    def test_form_queue_and_digest(self):
+        from fuck_data_brokers import brokerbane as bb
+        st = state()
+        st['brokers']['formonly'] = {'name': 'Form Only Co', 'email': '', 'page': 'https://example.com/privacy'}
+        queue = bb.form_queue(st)
+        assert queue['count'] == 2 and queue['rows'][0]['ref'] == 'req-3'
+        assert 'identity document' in queue['hard_stops']
+        digest = bb.daily_digest(st)
+        assert 'OVERDUE Late Co' in digest['text'] and digest['form_queue'] == 2
+
+    def test_ag_packet_readiness(self):
+        from fuck_data_brokers import brokerbane as bb
+        st = state()
+        packet = bb.ag_packet(st, 'req-2')
+        assert packet['checks'][0]['ok'] and not packet['ready']  # appeal window still open
+        assert 'texasattorneygeneral' in packet['file_at']
+
+    def test_backup_restore_preview_and_tamper(self):
+        from fuck_data_brokers import brokerbane as bb
+        st = state()
+        bundle = bb.backup_bundle(st)
+        preview = bb.restore_preview(bundle, st)
+        assert preview['ok'] and preview['counts']['requests'] == 3 and preview['request_delta'] == 0
+        bundle['state']['requests'] = {}
+        with self.assertRaises(errors.Oops):
+            bb.restore_preview(bundle, st)
+
+    def test_gui_renders_texas_pipeline_egress_memory(self):
+        from fuck_data_brokers import bane_gui, brokerbane as bb
+        st = state()
+        bb.record_egress(st, 'letter', to='privacy@late.example', ref='req-2', why='approved')
+        home = bane_gui.render(st)
+        assert 'BrokerBane' in home and 'Texas' in home and 'tx_541' in home and 'Place: <b>Texas</b>' in home
+        assert 'Egress ledger' in bane_gui.render(st, 'egress')
+        assert 'Late Co' in bane_gui.render(st, 'memory', 'Late')
+        assert bane_gui.api(st, '/api/digest')['pipeline_counts']['overdue'] == 1
+        assert bane_gui.api(st, '/api/nope') is None
+
+    def test_gui_server_token_and_read_only(self):
+        import threading, urllib.request, urllib.error
+        from fuck_data_brokers import bane_gui
+        server = bane_gui.make_server(state, '127.0.0.1', 0, token='test-token')
+        port = server.server_address[1]
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        try:
+            with self.assertRaises(urllib.error.HTTPError) as caught:
+                urllib.request.urlopen('http://127.0.0.1:' + str(port) + '/', timeout=5)
+            assert caught.exception.code == 401
+            req = urllib.request.Request('http://127.0.0.1:' + str(port) + '/api/texas',
+                                         headers={'X-BrokerBane-Token': 'test-token'})
+            import json
+            data = json.load(urllib.request.urlopen(req, timeout=5))
+            assert data['law'] == 'tx_541' and data['texas_supported']
+        finally:
+            server.shutdown(); server.server_close()
+
+    def test_ssh_sync_mailbox_helpers_print_only(self):
+        from fuck_data_brokers import brokerbane as bb
+        ssh = bb.ssh_helper('mac-mini', 'person')
+        assert ssh['target'] == 'person@mac-mini'
+        assert any('chmod 600' in line for line in ssh['setup'])
+        assert any('funnel' in line.lower() for line in ssh['tailscale'])
+        assert 'One writer' in bb.sync_plan()['rule']
+        wizard = bb.mailbox_wizard()
+        assert any('reply-only' in step for step in wizard['steps'])
