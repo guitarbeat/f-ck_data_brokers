@@ -18,7 +18,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Any, Callable
 from urllib.parse import parse_qs, urlparse
 
-from . import brokerbane
+from . import brokerbane, scam
 from .shapes import State
 
 CSS = """
@@ -40,10 +40,20 @@ tr:hover td{background:#faf5ea}.counts{display:grid;grid-template-columns:repeat
 button{background:#211d18;color:#fffdf7;cursor:pointer}pre{white-space:pre-wrap;font-family:ui-monospace,monospace;font-size:13px}
 section.next{border-left:5px solid #9f2318}.skip{position:absolute;left:-9999px}.skip:focus{left:12px;top:12px;background:#fff;padding:10px;z-index:9}
 @media(max-width:640px){body{padding:0 12px 92px}h1{font-size:32px}table,thead,tbody,tr,td,th{display:block}th{display:none}td{border:0;padding:4px 0}tr{border-bottom:1px solid #e3dac7;padding:10px 0}
-nav{position:fixed;left:0;right:0;bottom:0;background:#fffdf7;border-top:1px solid #d8cfbc;padding:8px;justify-content:space-around;z-index:8}nav a{border:0;padding:10px 8px;font-size:13px}}
+nav{position:fixed;left:0;right:0;bottom:0;background:#fffdf7;border-top:1px solid #d8cfbc;padding:8px;justify-content:flex-start;overflow-x:auto;flex-wrap:nowrap;z-index:8}nav a{border:0;padding:10px 8px;font-size:13px;white-space:nowrap}}
 @media(prefers-color-scheme:dark){body,header{background:#171410;color:#f0e8d8}section,nav a{background:#211d18;border-color:#4a4234;color:#f0e8d8}.tag{color:#b8ad99}td,th{border-color:#4a4234}tr:hover td{background:#29241d}.count{background:#29241d;border-color:#4a4234}.count.zero{background:transparent}details.texas summary span,.count .label,td.next,th{color:#b8ad99}nav a[aria-current=page]{background:#f0e8d8;color:#171410}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 """
+
+
+VIEWS = [('home', '/', 'Overview'), ('people', '/?view=people', 'People'),
+         ('letters', '/?view=letters', 'Letters'), ('forms', '/?view=forms', 'Forms'),
+         ('replies', '/?view=replies', 'Replies'), ('requests', '/?view=requests', 'Requests'),
+         ('chase', '/?view=chase', 'Chase'), ('agent', '/?view=agent', 'Agent'),
+         ('exposure', '/?view=exposure', 'Exposure'), ('scam', '/?view=scam', 'Scam check'),
+         ('evidence', '/?view=evidence', 'Evidence'), ('egress', '/?view=egress', 'Egress'),
+         ('memory', '/?view=memory', 'Memory'), ('digest', '/?view=digest', 'Digest'),
+         ('settings', '/?view=settings', 'Settings'), ('json', '/api/overview', 'JSON')]
 
 
 def _esc(value: Any) -> str:
@@ -73,12 +83,7 @@ def render(state: State, view: str = 'home', query: str = '') -> str:
              '<nav aria-label="Views">'
              + ''.join('<a href="' + href + '"'
                        + (' aria-current=page' if key == view else '') + '>' + label + '</a>'
-                       for key, href, label in [('home', '/', 'Pipeline'),
-                                                ('forms', '/?view=forms', 'Form queue'),
-                                                ('egress', '/?view=egress', 'Egress'),
-                                                ('memory', '/?view=memory', 'Memory'),
-                                                ('digest', '/?view=digest', 'Digest'),
-                                                ('json', '/api/overview', 'JSON')])
+                       for key, href, label in VIEWS)
              + '</nav></header><div id=main>',
              '<section><details class=texas><summary>Texas law <span>'
              + _esc(texas['place'].title() or 'not set') + ' · ' + _esc(texas['law'] or 'none')
@@ -112,6 +117,81 @@ def render(state: State, view: str = 'home', query: str = '') -> str:
                      '<button>Recall</button></form><ul>'
                      + ''.join('<li>' + _esc(fact['text']) + '</li>' for fact in found['facts'])
                      + '</ul></section>')
+    elif view == 'people':
+        data = brokerbane.people_view(state)
+        parts.append('<section><h2>People</h2>' + _table(data['people'],
+                     ['name', 'city', 'region', 'place', 'reply_address', 'lookup_address',
+                      'requests', 'waiting', 'confirmed'])
+                     + '<p class=note>' + _esc(data['note']) + '</p></section>')
+    elif view == 'settings':
+        data = brokerbane.settings_view(state)
+        rows = [{'setting': k, 'value': v} for k, v in data['profile'].items()]
+        rows += [{'setting': 'mailbox ' + k, 'value': v} for k, v in data['mailboxes'].items()]
+        rows += [{'setting': k, 'value': v} for k, v in data['counts'].items()]
+        parts.append('<section><h2>Settings</h2>' + _table(rows, ['setting', 'value'])
+                     + '<ul>' + ''.join('<li>' + _esc(x) + '</li>' for x in data['safety'])
+                     + '</ul></section>')
+    elif view == 'letters':
+        data = brokerbane.letters_view(state)
+        parts.append('<section><h2>Letters (' + str(data['count']) + ', '
+                     + str(len(data['drafts'])) + ' drafts)</h2>'
+                     + _table(data['rows'], ['company', 'ref', 'state', 'sent', 'due', 'subject'])
+                     + '<p class=note>' + _esc(data['note']) + '</p></section>')
+    elif view == 'replies':
+        data = brokerbane.replies_view(state)
+        parts.append('<section><h2>Replies (' + str(data['count']) + ' recorded, '
+                     + str(data['waiting']) + ' waiting)</h2>'
+                     + _table(data['rows'], ['company', 'ref', 'kind', 'day', 'evidence'])
+                     + '<p class=note>' + _esc(data['note']) + '</p></section>')
+    elif view == 'requests':
+        data = brokerbane.requests_view(state, query)
+        parts.append('<section><h2>Requests (' + str(data['count']) + ')</h2>'
+                     '<form method=get><input type=hidden name=view value=requests>'
+                     '<input name=q value="' + _esc(query) + '" placeholder="company, ref, state">'
+                     '<button>Search</button></form>'
+                     + _table(data['rows'], ['company', 'ref', 'state', 'sent', 'due',
+                                             'appeal_due', 'answers', 'next'])
+                     + '<p class=note>' + _esc(data['note']) + '</p></section>')
+    elif view == 'chase':
+        data = brokerbane.chase_view(state)
+        parts.append('<section class=next><h2>Chase: overdue (' + str(len(data['overdue']))
+                     + ')</h2>' + _table(data['overdue'],
+                     ['company', 'ref', 'state', 'sent', 'due', 'days_left']) + '</section>'
+                     '<section><h2>Due soon (' + str(len(data['due_soon'])) + ')</h2>'
+                     + _table(data['due_soon'], ['company', 'ref', 'due', 'days_left'])
+                     + '<p class=note>' + _esc(data['note']) + '</p></section>')
+    elif view == 'agent':
+        data = brokerbane.agent_view(state)
+        parts.append('<section><h2>Agent (' + str(data['open']) + ' open tasks)</h2>'
+                     + _table(data['tasks'], ['id', 'title', 'scope', 'state', 'evidence'])
+                     + '<ul>' + ''.join('<li>' + _esc(x) + '</li>' for x in data['contract'])
+                     + '</ul><p class=note>' + _esc(data['note']) + '</p></section>')
+    elif view == 'exposure':
+        data = brokerbane.exposure_view(state)
+        parts.append('<section><h2>Exposure</h2><p>Confirmed ' + str(data['confirmed'])
+                     + ' · no record ' + str(data['no_record']) + ' · waiting '
+                     + str(data['waiting']) + ' · not asked ' + str(data['not_asked']) + '</p>'
+                     + _table(data['listings']['sites'],
+                              ['site', 'request_sent_to', 'last_seen', 'checked'])
+                     + '<p class=note>' + _esc(data['note']) + '</p></section>')
+    elif view == 'scam':
+        result = scam.check(query) if query else None
+        parts.append('<section><h2>Scam check</h2>'
+                     '<form method=get><input type=hidden name=view value=scam>'
+                     '<input name=q value="' + _esc(query) + '" placeholder="paste link or message" size=48>'
+                     '<button>Check offline</button></form>'
+                     + ('<p><b>' + _esc(result['verdict']) + '</b></p><ul>'
+                        + ''.join('<li>' + _esc(x) + '</li>' for x in result['signs'])
+                        + '</ul><p class=note>' + _esc(result['visited']) + '</p>' if result
+                        else '<p class=note>Fixed signs, read offline. The link is never visited.</p>')
+                     + '</section>')
+    elif view == 'evidence':
+        data = brokerbane.evidence_view(state, query.strip())
+        parts.append('<section><h2>Evidence</h2>'
+                     '<form method=get><input type=hidden name=view value=evidence>'
+                     '<input name=q value="' + _esc(query) + '" placeholder="req-...">'
+                     '<button>Print record</button></form><pre>' + _esc(data['record'])
+                     + '</pre><p class=note>' + _esc(data['note']) + '</p></section>')
     elif view == 'digest':
         digest = brokerbane.daily_digest(state)
         parts.append('<section><h2>Daily digest</h2><pre>' + _esc(digest['text']) + '</pre></section>')
@@ -168,6 +248,16 @@ def api(state: State, path: str, query: str = '') -> dict[str, Any] | None:
         '/api/digest': lambda: brokerbane.daily_digest(state),
         '/api/recheck': lambda: brokerbane.recheck_queue(state),
         '/api/texas': lambda: brokerbane.texas_gui_status(state),
+        '/api/people': lambda: brokerbane.people_view(state),
+        '/api/settings': lambda: brokerbane.settings_view(state),
+        '/api/letters': lambda: brokerbane.letters_view(state),
+        '/api/replies': lambda: brokerbane.replies_view(state),
+        '/api/requests': lambda: brokerbane.requests_view(state, query),
+        '/api/chase': lambda: brokerbane.chase_view(state),
+        '/api/agent': lambda: brokerbane.agent_view(state),
+        '/api/exposure': lambda: brokerbane.exposure_view(state),
+        '/api/scam': lambda: scam.check(query),
+        '/api/evidence': lambda: brokerbane.evidence_view(state, query.strip()),
     }
     return routes[path]() if path in routes else None
 

@@ -592,3 +592,156 @@ def mailbox_wizard(main_address: str = '', lookup_address: str = '') -> dict[str
                       'Confirmation links land in the lookup mailbox; daily read catches them.',
                       'Outlook/Hotmail/Live cannot be read over IMAP here.'],
             'docs': 'docs/dedicated-mailbox.md'}
+
+
+# --- AES GUI views, combined: read-only desks over the same records ---------
+# People, settings, overview, letters, forms, replies, requests, chase,
+# agent, exposure, scam and evidence, adapted from the AES web GUI's view
+# list. BrokerBane keeps them read-only: no second state copy, no password
+# fields, no sends from the page, Texas law from this fork's table.
+
+def _card(state: State, request: Mapping[str, Any]) -> dict[str, Any]:
+    broker = state.get('brokers', {}).get(request.get('broker')) or {}
+    return {'ref': request.get('ref', ''), 'company': _company(state, request),
+            'state': tracker.STATE_WORDS.get(request.get('state'), request.get('state', '')),
+            'law': request.get('law', ''), 'to': broker.get('email', ''),
+            'page': broker.get('page') or broker.get('rights_url') or broker.get('website', ''),
+            'subject': request.get('subject', ''),
+            'sent': clock.day(request['sent_at']) if request.get('sent_at') else '',
+            'due': clock.day(request['due_at']) if request.get('due_at') else '',
+            'days_left': int((request['due_at'] - clock.now()) // clock.DAY)
+            if request.get('due_at') else None,
+            'appeal_due': clock.day(request['appeal_at'] + APPEAL_DAYS * clock.DAY)
+            if request.get('appeal_at') else '',
+            'their_ref': request.get('their_ref', ''),
+            'answers': len(request.get('answers') or []),
+            'next': _next_step(request)}
+
+
+def people_view(state: State) -> dict[str, Any]:
+    profile = state.get('profile') or {}
+    board = pipeline(state)
+    return {'people': [{'name': profile.get('name', ''), 'place': profile.get('place', ''),
+                        'city': profile.get('city', ''), 'region': profile.get('region', ''),
+                        'country': profile.get('country', ''),
+                        'reply_address': profile.get('email', ''),
+                        'lookup_address': profile.get('email2', ''),
+                        'reply_only': bool(profile.get('reply_only')),
+                        'requests': len(state.get('requests', {})),
+                        'waiting': board['counts'].get('sent_waiting', 0),
+                        'confirmed': board['counts'].get('confirmed', 0)}],
+            'note': 'One person per state file. Household copies are separate state folders, '
+                    'never merged records. Add a person by starting a second state folder.'}
+
+
+def settings_view(state: State) -> dict[str, Any]:
+    profile = state.get('profile') or {}
+    texas = texas_gui_status(state)
+    return {'profile': {key: profile.get(key, '') for key in
+                        ('name', 'email', 'email2', 'city', 'region', 'country',
+                         'place', 'reply_only')},
+            'texas': texas,
+            'mailboxes': {'main': profile.get('email', ''),
+                          'lookup_read_only': profile.get('email2', ''),
+                          'daily_read': 'CLI/MCP daily command; counts only',
+                          'passwords': 'environment or prompt only, never in this page or state'},
+            'safety': ['Read-only GUI. POST is refused.',
+                       'Loopback by default; phone access is Tailscale Serve, tailnet only, no Funnel.',
+                       'Optional FDB_BANE_TOKEN gates every page.',
+                       'Never save details with an unknown place; Texas shows as Texas.',
+                       'Sends need exact-scope approval in the CLI/MCP flow.'],
+            'counts': {'brokers_known': len(state.get('brokers', {})),
+                       'requests': len(state.get('requests', {})),
+                       'case_memory': len(state.get('case_memory', [])),
+                       'egress_entries': len(state.get('egress_ledger', []))}}
+
+
+def letters_view(state: State, limit: int = 100) -> dict[str, Any]:
+    rows = [_card(state, r) for r in state.get('requests', {}).values()]
+    rows.sort(key=lambda row: (row['sent'], row['company'].lower()), reverse=True)
+    drafts = [row for row in rows if 'not sent' in row['state']]
+    return {'count': len(rows), 'drafts': drafts, 'rows': rows[:limit],
+            'note': 'Letters as written and sent. Subjects and bodies are historical records; '
+                    'editing one needs fresh approval. Nothing sends from this page.'}
+
+
+def replies_view(state: State, limit: int = 100) -> dict[str, Any]:
+    rows = []
+    for request in state.get('requests', {}).values():
+        for answer in request.get('answers') or []:
+            if isinstance(answer, dict):
+                rows.append({'company': _company(state, request), 'ref': request['ref'],
+                             'kind': answer.get('kind', ''), 'day': answer.get('day', ''),
+                             'evidence': str(answer.get('evidence', ''))[:300]})
+            else:
+                rows.append({'company': _company(state, request), 'ref': request['ref'],
+                             'kind': str(answer), 'day': '', 'evidence': ''})
+    rows.sort(key=lambda row: row['day'], reverse=True)
+    waiting = [_card(state, r) for r in state.get('requests', {}).values()
+               if tracker.waiting_for_reply(dict(r))]
+    return {'count': len(rows), 'rows': rows[:limit], 'waiting': len(waiting),
+            'queued_mail': len(state.get('mail') or []),
+            'note': 'Receipt is not deletion. Confirmed means the broker said so, with evidence quoted.'}
+
+
+def requests_view(state: State, query: str = '', limit: int = 200) -> dict[str, Any]:
+    rows = [_card(state, r) for r in state.get('requests', {}).values()]
+    if query:
+        wanted = query.lower()
+        rows = [row for row in rows if wanted in
+                (row['company'] + ' ' + row['ref'] + ' ' + row['state']).lower()]
+    rows.sort(key=lambda row: (row['days_left'] is None, row['days_left'] or 0,
+                               row['company'].lower()))
+    return {'count': len(rows), 'query': query, 'rows': rows[:limit],
+            'note': 'Every request, soonest clock first. A sent letter is not a deletion.'}
+
+
+def chase_view(state: State) -> dict[str, Any]:
+    """Read-only chase desk. tracker.chase() writes reminders, so it is
+    never called from a page view; this only shows who is owed what."""
+    due = report.deadlines(state)
+    board = pipeline(state)
+    return {'overdue': due['overdue'], 'due_soon': due['due_soon'],
+            'waiting': due['waiting'], 'next_due': due['next_due'],
+            'ag_ready': board['columns']['ag_complaint_ready'],
+            'rechecks_due': recheck_queue(state)['due_now'],
+            'note': 'Reminders and appeals go through the approval flow. '
+                    'Texas: answer 45 days, appeal decision 60 days, then Attorney General packet.'}
+
+
+def agent_view(state: State) -> dict[str, Any]:
+    tasks = list(state.get('agent_tasks', []))
+    return {'tasks': tasks,
+            'open': sum(1 for t in tasks if t.get('state') == 'open'),
+            'approval': approval_card({'count': 0, 'from': (state.get('profile') or {}).get('email', '')}),
+            'egress': {key: egress(state)[key] for key in ('by_kind', 'total_bytes', 'chain_ok')},
+            'memory_facts': len(state.get('case_memory', [])),
+            'contract': ['Task, scope, do-not-do, report format, success check.',
+                         'Evidence, not just done. A task cannot close on a bare claim.',
+                         'Approve, pause, or decide later. Default is pause.',
+                         'Exact recipients and text fingerprint; edited text needs fresh approval.'],
+            'note': 'Cosmo plans and verifies, Grok Bot does Mac work, GUI shows the record.'}
+
+
+def exposure_view(state: State) -> dict[str, Any]:
+    plan = verification_plan(state)
+    rechecks = recheck_queue(state)
+    board = pipeline(state)
+    return {'listings': plan, 'rechecks': rechecks,
+            'confirmed': board['counts'].get('confirmed', 0),
+            'no_record': board['counts'].get('no_record', 0),
+            'waiting': board['counts'].get('sent_waiting', 0),
+            'not_asked': board['counts'].get('not_asked', 0),
+            'note': 'Listing checks are by hand or approved hook. This tool never visits '
+                    'people-search sites or searches the person name.'}
+
+
+def evidence_view(state: State, ref: str = '') -> dict[str, Any]:
+    if ref and ref not in state.get('requests', {}):
+        return {'ref': ref, 'found': False, 'record': '',
+                'note': 'No request with that reference.'}
+    return {'ref': ref, 'found': True,
+            'record': report.record_text(state, ref) if ref else
+            'Pick a reference to print its record, or use the CLI record command for all.',
+            'refs': sorted(state.get('requests', {})),
+            'note': 'Printable evidence: request, clocks, log, answers. Files nothing.'}

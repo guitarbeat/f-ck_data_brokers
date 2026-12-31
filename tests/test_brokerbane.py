@@ -195,3 +195,33 @@ class BrokerBaneMore(unittest.TestCase):
         assert 'One writer' in bb.sync_plan()['rule']
         wizard = bb.mailbox_wizard()
         assert any('reply-only' in step for step in wizard['steps'])
+
+
+class BrokerBaneCombinedGui(unittest.TestCase):
+    def test_aes_views_combined_read_only(self):
+        from fuck_data_brokers import bane_gui, brokerbane as bb
+        st = state()
+        st['requests']['req-1']['answers'] = [
+            {'kind': 'done', 'day': '2026-12-29',
+             'evidence': 'deletion successfully processed, suppression added'}]
+        bb.add_agent_task(st, 'Deploy BrokerBane', scope='Mac mini GUI')
+        for view, needle in [('people', 'Test Person'), ('settings', 'never in this page'),
+                             ('letters', 'Late Co'), ('replies', 'successfully processed'),
+                             ('requests', 'Fresh Co'), ('chase', 'overdue'),
+                             ('agent', 'Deploy BrokerBane'), ('exposure', 'spokeo.com'),
+                             ('evidence', 'Evidence'), ('home', 'Pipeline'),
+                             ('forms', 'Form queue'), ('egress', 'Egress'),
+                             ('memory', 'Case memory'), ('digest', 'Daily digest')]:
+            page = bane_gui.render(st, view)
+            assert needle in page, view
+            assert 'Texas' in page and 'tx_541' in page, view
+        scam_page = bane_gui.render(st, 'scam', 'URGENT paypal http://paypal-secure.xyz/login')
+        assert 'Scam check' in scam_page and 'Nothing was visited' in scam_page
+        for route in ('/api/people', '/api/settings', '/api/letters', '/api/replies',
+                      '/api/requests', '/api/chase', '/api/agent', '/api/exposure',
+                      '/api/evidence'):
+            assert bane_gui.api(st, route) is not None, route
+        assert bane_gui.api(st, '/api/scam', 'urgent gift card')['signs']
+        assert bb.chase_view(st)['overdue'][0]['ref'] == 'req-2'
+        assert bb.evidence_view(st, 'req-1')['found']
+        assert not bb.evidence_view(st, 'req-nope')['found']

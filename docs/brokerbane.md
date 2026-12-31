@@ -115,3 +115,19 @@ itself against the same source of truth.
 - **Mailbox wizard** (`mailbox-wizard`, `fdb_mailbox_wizard`): dedicated
   sending mailbox plus read-only lookup mailbox, reply-only, app passwords
   from the environment only. Full guide: `docs/dedicated-mailbox.md`.
+
+## Combined GUI: AES views, BrokerBane record
+
+The AES fork GUI's best view list is combined into BrokerBane, read-only
+over the same Texas state: Overview (pipeline), People, Letters, Forms,
+Replies, Requests, Chase, Agent, Exposure, Scam check, Evidence, Egress,
+Memory, Digest, Settings. JSON mirrors at `/api/people`, `/api/settings`,
+`/api/letters`, `/api/replies`, `/api/requests`, `/api/chase`,
+`/api/agent`, `/api/exposure`, `/api/scam`, `/api/evidence`.
+
+What changed from AES: Texas place and `tx_541` law are known, so details
+never show Choose and new letters never fall back to a generic law. No
+household second copy, no password fields, no sends or form submits from
+the page, chase is a read-only desk (it never writes reminders on view),
+scam check is offline, exposure never visits people-search sites. Actions
+stay in the CLI/MCP approval flow: approve, pause, or decide later.
