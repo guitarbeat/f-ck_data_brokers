@@ -14,7 +14,7 @@ from pathlib import Path
 from collections.abc import Callable, Iterable
 from typing import TYPE_CHECKING, Any, cast
 
-from . import VERSION, addresses, agentgate, batch, cloudmail, coverage, errors, formcheck, imports, inbound, kinds, laws, mailboxes, mailsettings, notify, outbound, pages, person, prompts, records, regions, registry, replies, report, roster, scam, storage, telecom, templates, tracker
+from . import VERSION, addresses, agentgate, batch, brokerbane, cloudmail, coverage, errors, formcheck, imports, inbound, kinds, laws, mailboxes, mailsettings, notify, outbound, pages, person, prompts, records, regions, registry, replies, report, roster, scam, storage, telecom, templates, tracker
 from .shapes import Profile, State
 
 
@@ -1111,10 +1111,16 @@ def do_agent_send(state: State, limit: int = 20, dry_run: bool = True) -> None:
     print(gate['said'])
     print('Scope: ' + str(scope['count']) + ' email(s) from ' + scope['from']
           + ' to ' + (', '.join(scope['to']) or 'nobody') + '.')
+    card = brokerbane.approval_card(scope)
+    print('Why: ' + card['why'])
+    print('What leaves: ' + card['what_leaves'])
+    print('Choices: approve this exact scope, pause (send nothing), or decide later. Default is pause.')
     print('Exact-text fingerprint: ' + scope['fingerprint']
           + ' (approve that exact text with FDB_AGENT_SEND_APPROVED=' + scope['fingerprint'] + ' for one run).')
     if not dry_run:
         do_send(state, limit)
+        for ref in scope['refs']:
+            brokerbane.record_egress(state, 'letter', ref=ref, why='approved agent send')
 
 
 def do_progress(state: State, per_day: int = 10) -> None:
@@ -1182,3 +1188,70 @@ def do_scam(text: str = '') -> None:
         print('- ' + sign)
     print(done['verdict'])
     print(done['visited'])
+
+
+# BrokerBane: case memory, egress ledger, pipeline, rechecks. Local only.
+
+def do_bane(state: State) -> None:
+    person.need_profile(state)
+    done = brokerbane.overview(state)
+    print(done['name'] + ': ' + done['tagline'])
+    print('Pipeline: ' + ', '.join(name + ' ' + str(count) for name, count in done['pipeline_counts'].items() if count))
+    print('Rechecks due: ' + str(done['rechecks_due']) + '. Listing checks due: ' + str(done['listings_due'])
+          + '. Case facts stored: ' + str(done['memory_facts']) + '. Open agent tasks: ' + str(done['open_agent_tasks']) + '.')
+    texas = done['texas']
+    print('Place ' + (texas['place'] or 'not set') + ', law ' + (texas['law'] or 'none')
+          + ', answer in ' + str(texas['answer_days']) + ' days, appeal decision in '
+          + str(texas['appeal_days']) + ' days, regulator ' + texas['regulator'] + '.')
+    print('Egress ledger chain ' + ('ok' if done['egress']['chain_ok'] else 'BROKEN') + ': '
+          + str(done['egress']['by_kind'] or 'nothing recorded yet') + '.')
+
+
+def do_memory(state: State, query: str = '', add: str = '', ref: str = '') -> None:
+    person.need_profile(state)
+    if add:
+        fact = brokerbane.add_fact(state, add, ref)
+        print('Remembered: ' + fact['text'])
+        return
+    done = brokerbane.search_memory(state, query)
+    for fact in done['facts']:
+        print('- ' + fact['text'])
+    print(done['note'])
+
+
+def do_egress(state: State) -> None:
+    person.need_profile(state)
+    done = brokerbane.egress(state)
+    for entry in done['entries']:
+        print(entry['day'] + '  ' + entry['kind'] + '  ' + (entry['to'] or entry['host'] or entry['ref'])
+              + (('  ' + entry['why']) if entry['why'] else ''))
+    print(done['note'] + ' Chain ' + ('ok.' if done['chain_ok'] else 'BROKEN.'))
+
+
+def do_pipeline(state: State) -> None:
+    person.need_profile(state)
+    done = brokerbane.pipeline(state)
+    for name in brokerbane.COLUMNS:
+        cards = done['columns'][name]
+        if not done['counts'][name]:
+            continue
+        print(name + ' (' + str(done['counts'][name]) + ')')
+        for card in cards[:15]:
+            print('  ' + card['company'] + ((' ' + card['ref']) if card.get('ref') else '')
+                  + ((' due ' + card['due']) if card.get('due') else '')
+                  + ((' appeal due ' + card['appeal_due']) if card.get('appeal_due') else '')
+                  + ((' - ' + card['next']) if card.get('next') else ''))
+    print(done['note'])
+
+
+def do_recheck(state: State, note: list[str] | None = None) -> None:
+    person.need_profile(state)
+    if note:
+        done = brokerbane.mark_recheck(state, note[0], note[1])
+        print(done['company'] + ' recheck: ' + done['result'] + '. ' + done['next'])
+        return
+    done = brokerbane.recheck_queue(state)
+    for row in done['rows']:
+        print(('DUE  ' if row['due'] else '     ') + row['company'] + ' ' + row['ref'] + ' '
+              + row['state'] + ', recheck due ' + row['recheck_due'])
+    print(done['note'] + ' Note one: recheck --note REF found|gone.')

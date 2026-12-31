@@ -95,6 +95,15 @@ COMMANDS: list[tuple[str, str, list[tuple[str, dict[str, Any]]]]] = [
         ('--note', dict(nargs=2, metavar=('SITE', 'found|gone'), help='note what you saw, for example listing --note spokeo.com gone'))]),
     ('scam', 'check a link or message for scam signs, offline; the link is never visited', [
         ('text', dict(nargs='?', default='', help='the link or message; leave out to paste it'))]),
+    ('bane', 'BrokerBane overview: pipeline counts, rechecks due, egress chain, Texas clocks', []),
+    ('memory', 'case memory in plain words: search it, or add a fact with --add', [
+        ('query', dict(nargs='?', default='', help='words to recall by, for example a company name')),
+        ('--add', dict(default='', help='a plain-language fact to remember')),
+        ('--ref', dict(default='', help='request reference the fact belongs to'))]),
+    ('egress', 'exactly what was recorded leaving this machine, hash-chained; no silent sends', []),
+    ('pipeline', 'every request on a board: not asked, sent, replied, form needed, confirmed, overdue', []),
+    ('recheck', 'settled brokers due a recheck, because brokers collect people again', [
+        ('--note', dict(nargs=2, metavar=('REF', 'found|gone'), help='note a recheck result'))]),
     ('update', 'which version this is, and how to get a newer one; it changes nothing itself', []),
     ('password', 'is a password of yours in a known leak? only 5 characters of its fingerprint leave your computer', []),
     ('status', 'where things stand', []), ('more', 'free privacy steps and links for brokers that use browser or device IDs', []), ('mcp', 'run as an MCP server for your AI', []),
@@ -212,6 +221,11 @@ def run_command(args: argparse.Namespace) -> int:
         'record': lambda: commands.do_record(state, args.ref, args.hide, args.html),
         'complaint': lambda: commands.do_complaint(state, args.ref),
         'listing': lambda: commands.do_listing(state, args.note),
+        'bane': lambda: commands.do_bane(state),
+        'memory': lambda: commands.do_memory(state, args.query, args.add, args.ref),
+        'egress': lambda: commands.do_egress(state),
+        'pipeline': lambda: commands.do_pipeline(state),
+        'recheck': lambda: commands.do_recheck(state, args.note),
         'teach': lambda: print('Learned. Rules you taught it: ' + str(replies.teach(state, args.kind, args.phrase)['rules_you_taught']) + '. Run "share" to give them to everyone.'),
         'share': lambda: print('\n'.join(replies.share(state)) or 'Nothing taught yet.'),
     }

@@ -230,6 +230,8 @@ The request carries on in writing without the form. See [What happens when I ref
 
 An agent beside you proposes; you approve. `python fuck_data_brokers.py agent-send` is a dry run by default: it shows the exact scope (how many, from which mailbox, to whom) and sends nothing. A real agent send needs your approval of that exact count for that one run. Imported and assistant-added brokers stay held until you approve them, reading mailboxes needs no approval, and signing, paying, account creation and agreements stay with you. See [docs/agent-approval.md](docs/agent-approval.md).
 
+This fork's agent layer is **BrokerBane**: Texas-first data broker deletion desk, run by your agent, approved by you. `bane` shows the pipeline, rechecks due, and the egress ledger chain. `memory` recalls case facts in plain words, `pipeline` boards every request with its answer and appeal clocks, `egress` shows exactly what was recorded leaving this machine, and `recheck` brings settled brokers due again because brokers collect people again. Approvals explain why, what leaves, and offer approve, pause, or decide later. See [docs/brokerbane.md](docs/brokerbane.md).
+
 The tool is also an MCP server, so an AI assistant that supports MCP can do the boring part for you. You can [inspect its tools and their inputs on Glama](https://glama.ai/mcp/servers/gary23w/f-ck_data_brokers) before installing it.
 
 Replace the example path with the real path to the file and add this to your AI app's MCP settings.

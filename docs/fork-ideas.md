@@ -42,3 +42,13 @@ No web server holds the records, and nothing here sends on its own.
   (both forks): a server holding broker records is attack surface this
   fork deliberately avoids. The agent gate gives the safety without it.
 - Launcher retitle (jpowen898): branding only, no behavior.
+
+## Adopted from gary23w's other work (BrokerBane)
+
+See docs/brokerbane.md. Case memory from neuron-db's model, explain-why
+approvals from sentinels, an egress ledger from Hodometer, a pipeline
+board from his CRM work, listing verification hooks, suppression
+rechecks, inbox footprint proposals, and an agent task contract that
+cannot close without evidence. Models adopted, daemons skipped: this
+fork stays one Python package, local records only, nothing sent on its
+own, and Texas chapter 541 is a first-class place and law for any GUI.
