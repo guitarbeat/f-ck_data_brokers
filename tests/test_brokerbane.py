@@ -225,3 +225,30 @@ class BrokerBaneCombinedGui(unittest.TestCase):
         assert bb.chase_view(st)['overdue'][0]['ref'] == 'req-2'
         assert bb.evidence_view(st, 'req-1')['found']
         assert not bb.evidence_view(st, 'req-nope')['found']
+
+
+class BrokerBaneUnslop(unittest.TestCase):
+    """Unslop pass: urgent first, five primary nav items, labeled tables."""
+
+    def test_home_leads_with_needs_you_and_plain_counts(self):
+        from fuck_data_brokers import bane_gui
+        home = bane_gui.render(state())
+        assert home.index('Needs you') < home.index('<h2>Pipeline</h2>')
+        assert 'Late Co' in home.split('<h2>Pipeline</h2>')[0]
+        assert 'class=dot' not in home and 'pill' not in home
+        assert 'lang=en' in home and '<title>Overview' in home
+
+    def test_nav_primary_five_more_disclosure(self):
+        from fuck_data_brokers import bane_gui
+        home = bane_gui.render(state())
+        nav = home.split('<nav')[1].split('</nav>')[0]
+        assert nav.count('<a href') == 16  # nothing removed, just grouped
+        assert '<details class=more><summary>More</summary>' in nav
+        assert nav.index('Chase') < nav.index('More')
+
+    def test_tables_labeled_and_unknown_not_blank(self):
+        from fuck_data_brokers import bane_gui
+        page = bane_gui.render(state(), 'requests')
+        assert 'data-label="Company"' in page and 'scope=col' in page
+        assert '>Unknown<' in page
+        assert '<label for=q>' in page and 'placeholder' not in page

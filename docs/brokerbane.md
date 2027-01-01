@@ -131,3 +131,15 @@ household second copy, no password fields, no sends or form submits from
 the page, chase is a read-only desk (it never writes reminders on view),
 scam check is offline, exposure never visits people-search sites. Actions
 stay in the CLI/MCP approval flow: approve, pause, or decide later.
+
+## Unslop rules for the GUI
+
+Adopted 2027-01-01 from erkamyaman/unslop-anything principles, read only,
+no code run. Broken and hidden beat pretty: what needs Aaron (overdue,
+AG-ready, authorization, form, draft) leads the home page, worst clock
+first, next step beside it. Five primary nav items, the rest under More,
+so the phone bar never scrolls sideways. No stat tiles, no colored dots,
+no cards inside cards: counts are plain ruled rows and one sentence.
+Tables keep their labels on phones, blank values say Unknown, inputs have
+real labels instead of placeholders, targets stay 44px, and nothing is
+removed to look cleaner, only grouped.

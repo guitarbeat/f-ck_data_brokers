@@ -23,52 +23,78 @@ from .shapes import State
 
 CSS = """
 *{box-sizing:border-box}html{-webkit-font-smoothing:antialiased}
-body{font-family:ui-rounded,"Nunito",system-ui,sans-serif;background:#f6f1e7;color:#211d18;margin:0;padding:0 18px 84px;font-variant-numeric:tabular-nums}
+body{font-family:system-ui,sans-serif;background:#f6f1e7;color:#211d18;margin:0;padding:0 18px 84px;font-variant-numeric:tabular-nums;font-size:16px}
 main{max-width:980px;margin:auto}header{position:sticky;top:0;background:#f6f1e7;padding:18px 0 10px;border-bottom:3px double #211d18;z-index:5}
-h1{font-family:Georgia,serif;font-size:38px;letter-spacing:-.02em;margin:0;text-wrap:balance}.tag{color:#6b6254;margin:4px 0}
-nav{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}nav a{color:#211d18;text-decoration:none;padding:10px 12px;min-height:44px;border:1px solid #d8cfbc;border-radius:999px;background:#fffdf7;transition:transform .18s cubic-bezier(.23,1,.32,1),background .18s}
-nav a:hover{background:#efe6d2}nav a[aria-current=page]{background:#211d18;color:#fffdf7;border-color:#211d18;font-weight:650}nav a:active{transform:scale(.98)}a:focus-visible,button:focus-visible,input:focus-visible{outline:3px solid #9f2318;outline-offset:2px}
-section{background:#fffdf7;border:1px solid #d8cfbc;padding:18px;margin:16px 0;border-radius:18px}section:has(>details.texas){padding:6px 16px}details.texas{padding:0}details.texas summary{cursor:pointer;font-weight:650;min-height:36px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}details.texas summary span{font-weight:400;color:#6b6254}details.texas[open] summary{margin-bottom:8px}
+h1{font-family:Georgia,serif;font-size:38px;letter-spacing:-.02em;margin:0;text-wrap:balance}.tag{color:#574e40;margin:4px 0}
+nav{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}nav{display:flex;gap:4px;flex-wrap:wrap;align-items:center}nav a{color:#211d18;text-decoration:none;padding:10px 12px;min-height:44px;display:inline-flex;align-items:center;border-bottom:3px solid transparent}details.more{position:relative}details.more summary{cursor:pointer;min-height:44px;display:inline-flex;align-items:center;padding:10px 12px}details.more div{position:absolute;right:0;top:48px;background:#fffdf7;border:1px solid #b9ad93;padding:8px;z-index:9;min-width:190px}details.more a{display:flex}
+nav a:hover{background:#efe6d2}nav a[aria-current=page]{border-bottom-color:#9f2318;font-weight:700}nav a:active{transform:scale(.98)}a:focus-visible,button:focus-visible,input:focus-visible{outline:3px solid #9f2318;outline-offset:2px}
+section{padding:18px 0;margin:0;border-bottom:1px solid #d8cfbc}section:has(>details.texas){padding:6px 16px}details.texas{padding:0}details.texas summary{cursor:pointer;font-weight:650;min-height:44px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}details.texas summary span{font-weight:400;color:#6b6254}details.texas[open] summary{margin-bottom:8px}
 h2{font-size:20px;margin:0 0 12px;text-wrap:balance}p,li{line-height:1.55;text-wrap:pretty}
-table{border-collapse:collapse;width:100%}td,th{border-bottom:1px solid #e3dac7;padding:10px 8px;text-align:left;font-size:14px;vertical-align:top}th{white-space:nowrap;color:#6b6254;font-size:12px;letter-spacing:.02em}td.ref,td.state,td.sent,td.due,td.appeal_due{white-space:nowrap}td.ref{font-family:ui-monospace,monospace;font-size:12.5px}td.company{min-width:180px}td.next{color:#6b6254;white-space:nowrap}
-tr:hover td{background:#faf5ea}.counts{display:grid;grid-template-columns:repeat(auto-fit,minmax(128px,1fr));gap:10px}
-.count{border:1px solid #d8cfbc;border-radius:14px;padding:12px;background:#fbf7ec}.count b{display:block;font-size:28px;line-height:1}.count .label{display:block;margin-top:6px;color:#6b6254;background:none;font-style:normal}.count.zero{opacity:.48;background:transparent;border-style:dashed}.count.zero b{font-size:20px;color:#6b6254}.count.hot{border-color:#9f2318}.note{color:#6b6254;background:none;font-style:normal}
-.bar{display:flex;height:16px;border-radius:999px;overflow:hidden;border:1px solid #b9ad93;background:#e9e1cf;margin:12px 0}.bar span{display:block;height:100%;min-width:0}.legend{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 14px}.legend .pill{background:#fffdf7;font-style:normal}.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;vertical-align:1px}
+table{border-collapse:collapse;width:100%}td,th{border-bottom:1px solid #e3dac7;padding:10px 8px;text-align:left;font-size:14px;vertical-align:top}th{white-space:nowrap;color:#574e40;font-size:12px;letter-spacing:.02em}td.ref,td.state,td.sent,td.due,td.appeal_due{white-space:nowrap}td.ref{font-family:ui-monospace,monospace;font-size:12.5px}td.company{min-width:180px}td.next{color:#6b6254;white-space:nowrap}
+tr:hover td{background:#faf5ea}.counts{columns:2;column-gap:40px;margin:12px 0}.counts div{display:flex;justify-content:space-between;gap:16px;padding:7px 0;border-bottom:1px solid #e3dac7;break-inside:avoid}
+.count b{font-size:17px}.count .label{color:#574e40}.count.zero{color:#574e40}.count.hot{font-weight:700}.note{color:#574e40}
+.bar{display:flex;height:12px;overflow:hidden;border:1px solid #8a7d63;background:#e9e1cf;margin:12px 0}.bar span{display:block;height:100%;min-width:0}.legend{color:#574e40;margin:0 0 8px}
 .settled{background:#2b5a37}.attention{background:#9f2318}.waiting{background:#c9a227}.notasked{background:#d8cfbc}
-.pill{display:inline-flex;align-items:center;padding:4px 10px;border-radius:999px;border:1px solid #d8cfbc;font-size:12px;background:none}.pill.zero{opacity:.5}
-.warn{color:#9f2318}.ok{color:#2b5a37}input,button{font:inherit;min-height:44px;border-radius:12px;border:1px solid #b9ad93;padding:10px 12px}
-button{background:#211d18;color:#fffdf7;cursor:pointer}pre{white-space:pre-wrap;font-family:ui-monospace,monospace;font-size:13px}
-section.next{border-left:5px solid #9f2318}.skip{position:absolute;left:-9999px}.skip:focus{left:12px;top:12px;background:#fff;padding:10px;z-index:9}
-@media(max-width:640px){body{padding:0 12px 92px}h1{font-size:32px}table,thead,tbody,tr,td,th{display:block}th{display:none}td{border:0;padding:4px 0}tr{border-bottom:1px solid #e3dac7;padding:10px 0}
-nav{position:fixed;left:0;right:0;bottom:0;background:#fffdf7;border-top:1px solid #d8cfbc;padding:8px;justify-content:flex-start;overflow-x:auto;flex-wrap:nowrap;z-index:8}nav a{border:0;padding:10px 8px;font-size:13px;white-space:nowrap}}
-@media(prefers-color-scheme:dark){body,header{background:#171410;color:#f0e8d8}section,nav a{background:#211d18;border-color:#4a4234;color:#f0e8d8}.tag{color:#b8ad99}td,th{border-color:#4a4234}tr:hover td{background:#29241d}.count{background:#29241d;border-color:#4a4234}.count.zero{background:transparent}details.texas summary span,.count .label,td.next,th{color:#b8ad99}nav a[aria-current=page]{background:#f0e8d8;color:#171410}}
+.warn{color:#9f2318}.ok{color:#2b5a37}input,button{font:inherit;min-height:44px;border:1px solid #8a7d63;padding:10px 12px;max-width:100%}label{display:block;font-weight:650;margin:0 0 6px}form.search{display:flex;gap:8px;align-items:end;flex-wrap:wrap}form.search div{flex:1;min-width:min(260px,100%)}form.search input{width:100%}
+button{background:#211d18;color:#fffdf7;cursor:pointer}pre{overflow:auto;white-space:pre-wrap;font-family:ui-monospace,monospace;font-size:13px}
+section.next{border-bottom:3px double #9f2318}section.next h2{color:#7d1a12}.skip{position:absolute;left:-9999px}.skip:focus{left:12px;top:12px;background:#fff;padding:10px;z-index:9}
+@media(max-width:640px){body{padding:0 14px 92px}header{position:static;padding-top:14px}h1{font-size:30px}.tag{font-size:14px}table,tbody,tr,td{display:block}thead{display:none}td{border:0;padding:3px 0;display:flex;justify-content:space-between;gap:18px}td::before{content:attr(data-label);color:#574e40;font-size:13px}td.company{display:block;font-weight:700;font-size:16px;padding-top:8px}td.company::before{content:none}tr{border-bottom:1px solid #d8cfbc;padding:8px 0}.counts{columns:1}
+nav{position:fixed;left:0;right:0;bottom:0;background:#fffdf7;border-top:1px solid #b9ad93;padding:4px 4px calc(4px + env(safe-area-inset-bottom));justify-content:space-between;flex-wrap:nowrap;z-index:8}nav a,details.more summary{padding:10px 7px;font-size:13px;white-space:nowrap}details.more div{bottom:56px;top:auto}}
+@media(prefers-color-scheme:dark){body,header{background:#171410;color:#f0e8d8}nav{background:#211d18;border-color:#4a4234}nav a,details.more summary{color:#f0e8d8}details.more div{background:#211d18}.tag{color:#b8ad99}td,th{border-color:#4a4234}tr:hover td{background:#29241d}.counts div{border-color:#4a4234}details.texas summary span,.count .label,td.next,th{color:#b8ad99}nav a[aria-current=page]{border-bottom-color:#e8a09a}td::before{color:#b8ad99}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 """
 
 
-VIEWS = [('home', '/', 'Overview'), ('people', '/?view=people', 'People'),
-         ('letters', '/?view=letters', 'Letters'), ('forms', '/?view=forms', 'Forms'),
-         ('replies', '/?view=replies', 'Replies'), ('requests', '/?view=requests', 'Requests'),
-         ('chase', '/?view=chase', 'Chase'), ('agent', '/?view=agent', 'Agent'),
-         ('exposure', '/?view=exposure', 'Exposure'), ('scam', '/?view=scam', 'Scam check'),
-         ('evidence', '/?view=evidence', 'Evidence'), ('egress', '/?view=egress', 'Egress'),
-         ('memory', '/?view=memory', 'Memory'), ('digest', '/?view=digest', 'Digest'),
-         ('settings', '/?view=settings', 'Settings'), ('json', '/api/overview', 'JSON')]
+# Five places Aaron actually goes. The rest live under More, so the phone
+# bar fits without sideways scrolling and nothing competes with the work.
+PRIMARY = [('home', '/', 'Overview'), ('requests', '/?view=requests', 'Requests'),
+           ('forms', '/?view=forms', 'Forms'), ('replies', '/?view=replies', 'Replies'),
+           ('chase', '/?view=chase', 'Chase')]
+MORE = [('people', '/?view=people', 'People'), ('letters', '/?view=letters', 'Letters'),
+        ('agent', '/?view=agent', 'Agent'), ('exposure', '/?view=exposure', 'Exposure'),
+        ('scam', '/?view=scam', 'Scam check'), ('evidence', '/?view=evidence', 'Evidence'),
+        ('egress', '/?view=egress', 'Egress'), ('memory', '/?view=memory', 'Memory'),
+        ('digest', '/?view=digest', 'Digest'), ('settings', '/?view=settings', 'Settings'),
+        ('json', '/api/overview', 'JSON')]
+VIEWS = PRIMARY + MORE
+LABELS = {'ref': 'Reference', 'state': 'State', 'sent': 'Sent', 'due': 'Answer due',
+          'appeal_due': 'Appeal due', 'next': 'Next step', 'company': 'Company',
+          'reply_address': 'Reply address', 'lookup_address': 'Lookup address',
+          'last_seen': 'Last seen', 'request_sent_to': 'Request sent to',
+          'days_left': 'Days left', 'ag_complaint_ready': 'AG complaint ready',
+          'sent_waiting': 'Sent, waiting', 'not_asked': 'Not asked yet',
+          'form_needed': 'Form needed', 'authorization_needed': 'Authorization needed',
+          'no_record': 'No record'}
+
+
+def _label(key: str) -> str:
+    return LABELS.get(key, key.replace('_', ' ').capitalize())
 
 
 def _esc(value: Any) -> str:
     return html.escape(str(value if value is not None else ''))
 
 
-def _table(rows: list[dict[str, Any]], keys: list[str]) -> str:
+def _table(rows: list[dict[str, Any]], keys: list[str], empty: str = 'No rows here yet.') -> str:
     if not rows:
-        return '<p>Nothing here.</p>'
-    head = ''.join('<th>' + _esc(k.replace('_', ' ')) + '</th>' for k in keys)
+        return '<p>' + _esc(empty) + '</p>'
+    head = ''.join('<th scope=col>' + _esc(_label(k)) + '</th>' for k in keys)
     short = {'Wait for the answer clock.': 'Waiting', 'Approve and send, or hold.': 'Approve or hold'}
-    body = ''.join('<tr>' + ''.join(
-        '<td class=' + k + '>' + _esc(short.get(str(row.get(k, '')), row.get(k, ''))) + '</td>'
-        for k in keys) + '</tr>' for row in rows)
-    return '<table><tr>' + head + '</tr>' + body + '</table>'
+    def cell(row: dict[str, Any], k: str) -> str:
+        value = short.get(str(row.get(k, '')), row.get(k, ''))
+        if value is None or value == '':
+            value = 'Unknown'
+        return ('<td class=' + k + ' data-label="' + _esc(_label(k)) + '">'
+                + _esc(value) + '</td>')
+    body = ''.join('<tr>' + ''.join(cell(row, k) for k in keys) + '</tr>' for row in rows)
+    return '<table><thead><tr>' + head + '</tr></thead><tbody>' + body + '</tbody></table>'
+
+
+def _search_form(view: str, query: str, label: str, button: str) -> str:
+    return ('<form class=search method=get><input type=hidden name=view value=' + view + '>'
+            '<div><label for=q>' + _esc(label) + '</label>'
+            '<input id=q name=q type=search autocomplete=off value="' + _esc(query)
+            + '"></div><button>' + _esc(button) + '</button></form>')
 
 
 def render(state: State, view: str = 'home', query: str = '') -> str:
@@ -76,15 +102,21 @@ def render(state: State, view: str = 'home', query: str = '') -> str:
     because the law table in this fork knows texas -> tx_541."""
     over = brokerbane.overview(state)
     texas = over['texas']
-    parts = ['<!doctype html><html><head><meta charset=utf-8>'
+    title = next((label for key, _href, label in VIEWS if key == view), 'Overview')
+    parts = ['<!doctype html><html lang=en><head><meta charset=utf-8>'
              '<meta name=viewport content="width=device-width,initial-scale=1">'
-             '<title>BrokerBane</title><style>' + CSS + '</style></head><body><main>',
+             '<title>' + _esc(title) + ' · BrokerBane</title><style>' + CSS
+             + '</style></head><body><main>',
              '<a class=skip href="#main">Skip to content</a><header><h1>BrokerBane</h1><p class=tag>' + _esc(brokerbane.TAGLINE) + '</p>',
              '<nav aria-label="Views">'
              + ''.join('<a href="' + href + '"'
                        + (' aria-current=page' if key == view else '') + '>' + label + '</a>'
-                       for key, href, label in VIEWS)
-             + '</nav></header><div id=main>',
+                       for key, href, label in PRIMARY)
+             + '<details class=more><summary>More</summary><div>'
+             + ''.join('<a href="' + href + '"'
+                       + (' aria-current=page' if key == view else '') + '>' + label + '</a>'
+                       for key, href, label in MORE)
+             + '</div></details></nav></header><div id=main>',
              '<section><details class=texas><summary>Texas law <span>'
              + _esc(texas['place'].title() or 'not set') + ' · ' + _esc(texas['law'] or 'none')
              + ' · answer ' + _esc(texas['answer_days']) + 'd · appeal '
@@ -112,9 +144,7 @@ def render(state: State, view: str = 'home', query: str = '') -> str:
     elif view == 'memory':
         found = brokerbane.search_memory(state, query, limit=50)
         parts.append('<section><h2>Case memory</h2>'
-                     '<form method=get><input type=hidden name=view value=memory>'
-                     '<input name=q value="' + _esc(query) + '" placeholder="company or words">'
-                     '<button>Recall</button></form><ul>'
+                     + _search_form('memory', query, 'Company or words', 'Recall') + '<ul>'
                      + ''.join('<li>' + _esc(fact['text']) + '</li>' for fact in found['facts'])
                      + '</ul></section>')
     elif view == 'people':
@@ -146,15 +176,13 @@ def render(state: State, view: str = 'home', query: str = '') -> str:
     elif view == 'requests':
         data = brokerbane.requests_view(state, query)
         parts.append('<section><h2>Requests (' + str(data['count']) + ')</h2>'
-                     '<form method=get><input type=hidden name=view value=requests>'
-                     '<input name=q value="' + _esc(query) + '" placeholder="company, ref, state">'
-                     '<button>Search</button></form>'
+                     + _search_form('requests', query, 'Company, reference, or state', 'Search')
                      + _table(data['rows'], ['company', 'ref', 'state', 'sent', 'due',
                                              'appeal_due', 'answers', 'next'])
                      + '<p class=note>' + _esc(data['note']) + '</p></section>')
     elif view == 'chase':
         data = brokerbane.chase_view(state)
-        parts.append('<section class=next><h2>Chase: overdue (' + str(len(data['overdue']))
+        parts.append('<section class=next><h2>Chase overdue (' + str(len(data['overdue']))
                      + ')</h2>' + _table(data['overdue'],
                      ['company', 'ref', 'state', 'sent', 'due', 'days_left']) + '</section>'
                      '<section><h2>Due soon (' + str(len(data['due_soon'])) + ')</h2>'
@@ -177,9 +205,7 @@ def render(state: State, view: str = 'home', query: str = '') -> str:
     elif view == 'scam':
         result = scam.check(query) if query else None
         parts.append('<section><h2>Scam check</h2>'
-                     '<form method=get><input type=hidden name=view value=scam>'
-                     '<input name=q value="' + _esc(query) + '" placeholder="paste link or message" size=48>'
-                     '<button>Check offline</button></form>'
+                     + _search_form('scam', query, 'Paste a link or message', 'Check offline')
                      + ('<p><b>' + _esc(result['verdict']) + '</b></p><ul>'
                         + ''.join('<li>' + _esc(x) + '</li>' for x in result['signs'])
                         + '</ul><p class=note>' + _esc(result['visited']) + '</p>' if result
@@ -188,50 +214,67 @@ def render(state: State, view: str = 'home', query: str = '') -> str:
     elif view == 'evidence':
         data = brokerbane.evidence_view(state, query.strip())
         parts.append('<section><h2>Evidence</h2>'
-                     '<form method=get><input type=hidden name=view value=evidence>'
-                     '<input name=q value="' + _esc(query) + '" placeholder="req-...">'
-                     '<button>Print record</button></form><pre>' + _esc(data['record'])
+                     + _search_form('evidence', query, 'Request reference', 'Show record') + '<pre>' + _esc(data['record'])
                      + '</pre><p class=note>' + _esc(data['note']) + '</p></section>')
     elif view == 'digest':
         digest = brokerbane.daily_digest(state)
         parts.append('<section><h2>Daily digest</h2><pre>' + _esc(digest['text']) + '</pre></section>')
     else:
         board = brokerbane.pipeline(state)
-        counts = ''.join(
-            '<div class="count' + (' zero' if not board['counts'][name] else '')
-            + (' hot' if name in ('form_needed', 'authorization_needed', 'overdue', 'ag_ready')
-               and board['counts'][name] else '') + '"><b>' + str(board['counts'][name])
-            + '</b><span class=label>' + _esc(name.replace('_', ' ')) + '</span></div>'
-            for name in brokerbane.COLUMNS)
-        total = max(1, sum(board['counts'].values()))
-        settled = board['counts'].get('confirmed', 0) + board['counts'].get('no_record', 0)
-        attn = sum(board['counts'].get(k, 0) for k in
-                   ('form_needed', 'authorization_needed', 'overdue', 'ag_ready'))
-        wait = board['counts'].get('sent_waiting', 0)
-        not_asked = board['counts'].get('not_asked', 0)
+        counts = board['counts']
+        # What needs Aaron comes first, worst clock first, with the next
+        # step beside it. Waiting rows never bury it.
+        urgent = []
+        for name in ('overdue', 'ag_complaint_ready', 'authorization_needed',
+                     'form_needed', 'draft'):
+            urgent += board['columns'][name]
+        urgent.sort(key=lambda c: (c.get('days_left') is None,
+                                   c.get('days_left') or 0, c['company'].lower()))
+        if urgent:
+            parts.append('<section class=next><h2>Needs you (' + str(len(urgent))
+                         + ')</h2>' + _table(urgent[:20],
+                         ['company', 'ref', 'state', 'due', 'next'])
+                         + ('<p class=note>Showing the 20 most urgent.</p>'
+                            if len(urgent) > 20 else '') + '</section>')
+        else:
+            parts.append('<section class=next><h2>Needs you</h2><p>Nothing is '
+                         'overdue or blocked. The next batch goes out on schedule.</p></section>')
+        total = max(1, sum(counts.values()))
+        settled = counts.get('confirmed', 0) + counts.get('no_record', 0)
+        attn = sum(counts.get(k, 0) for k in
+                   ('form_needed', 'authorization_needed', 'overdue', 'ag_complaint_ready'))
+        wait = counts.get('sent_waiting', 0)
+        not_asked = counts.get('not_asked', 0)
         segments = [('settled', settled), ('attention', attn),
                     ('waiting', wait), ('notasked', not_asked)]
         bar = ''.join('<span class=' + cls + ' style="width:'
                       + format(100 * value / total, '.2f') + '%"></span>'
                       for cls, value in segments if value)
-        legend = ''.join(
-            '<span class="pill' + (' zero' if not value else '') + '"><span class="dot '
-            + cls + '"></span>' + label + ' ' + str(value) + '</span>'
-            for cls, label, value in [('settled', 'settled', settled),
-                                      ('attention', 'attention', attn),
-                                      ('waiting', 'waiting', wait),
-                                      ('notasked', 'not asked', not_asked)])
-        parts.append('<section class=next><h2>Pipeline</h2>'
-                     '<div class=bar role=img aria-label="Pipeline status">' + bar + '</div>'
-                     '<p class=legend>' + legend + '</p><div class=counts>' + counts
+        asked = total - not_asked
+        parts.append('<section><h2>Pipeline</h2><p>' + str(asked) + ' asked, '
+                     + str(settled) + ' settled, ' + str(wait) + ' waiting on an answer, '
+                     + str(not_asked) + ' not asked yet.</p>'
+                     '<div class=bar role=img aria-label="Settled ' + str(settled)
+                     + ', needs attention ' + str(attn) + ', waiting ' + str(wait)
+                     + ', not asked ' + str(not_asked) + '">' + bar + '</div>'
+                     '<div class=counts>'
+                     + ''.join('<div class="count' + (' zero' if not counts[name] else '')
+                               + (' hot' if name in ('form_needed', 'authorization_needed',
+                                                     'overdue', 'ag_complaint_ready')
+                                  and counts[name] else '')
+                               + '"><span class=label>' + _esc(_label(name))
+                               + '</span><b>' + str(counts[name]) + '</b></div>'
+                               for name in brokerbane.COLUMNS)
                      + '</div><p class=note>' + _esc(board['note']) + '</p></section>')
-        for name in brokerbane.COLUMNS:
-            if board['columns'][name] and name != 'not_asked':
-                parts.append('<section><h2>' + _esc(name.replace('_', ' ')) + ' ('
-                             + str(board['counts'][name]) + ')</h2>'
-                             + _table(board['columns'][name][:50],
-                                      ['company', 'ref', 'state', 'sent', 'due', 'appeal_due', 'next'])
-                             + '</section>')
+        for name in ('replied', 'confirmed', 'no_record', 'sent_waiting'):
+            if board['columns'][name]:
+                rows = board['columns'][name][:20]
+                parts.append('<section><h2>' + _esc(_label(name)) + ' ('
+                             + str(counts[name]) + ')</h2>'
+                             + _table(rows, ['company', 'ref', 'state', 'sent', 'due', 'next'])
+                             + ('<p class=note>Showing 20. <a href="/?view=requests">'
+                                'Search all requests</a>.</p>'
+                                if counts[name] > 20 else '') + '</section>')
     parts.append('<p class=tag>Read-only view. Sends, forms and approvals stay in the '
                  'CLI/MCP flow with exact-scope approval. No mailbox password fields here.</p>'
                  '</div></main></body></html>')
