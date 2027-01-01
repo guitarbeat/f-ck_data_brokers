@@ -1190,7 +1190,7 @@ def do_scam(text: str = '') -> None:
     print(done['visited'])
 
 
-# BrokerBane: case memory, egress ledger, pipeline, rechecks. Local only.
+# Agent layer: case memory, egress ledger, pipeline, rechecks. Local only.
 
 def do_bane(state: State) -> None:
     person.need_profile(state)
@@ -1319,7 +1319,7 @@ def do_restore(state: State, file: str, apply: bool = False) -> None:
     incoming = bundle['state']
     state.clear()
     state.update(incoming)
-    print('Restored. Run "bane" and "pipeline" to verify counts.')
+    print('Restored. Run "overview" and "pipeline" to verify counts.')
 
 
 def do_sync_plan(host: str = 'mac-mini') -> None:

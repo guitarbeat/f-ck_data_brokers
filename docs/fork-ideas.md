@@ -43,9 +43,9 @@ No web server holds the records, and nothing here sends on its own.
   fork deliberately avoids. The agent gate gives the safety without it.
 - Launcher retitle (jpowen898): branding only, no behavior.
 
-## Adopted from gary23w's other work (BrokerBane)
+## Adopted from gary23w's other work
 
-See docs/brokerbane.md. Case memory from neuron-db's model, explain-why
+See docs/agent-layer.md. Case memory from neuron-db's model, explain-why
 approvals from sentinels, an egress ledger from Hodometer, a pipeline
 board from his CRM work, listing verification hooks, suppression
 rechecks, inbox footprint proposals, and an agent task contract that

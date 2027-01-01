@@ -95,7 +95,7 @@ COMMANDS: list[tuple[str, str, list[tuple[str, dict[str, Any]]]]] = [
         ('--note', dict(nargs=2, metavar=('SITE', 'found|gone'), help='note what you saw, for example listing --note spokeo.com gone'))]),
     ('scam', 'check a link or message for scam signs, offline; the link is never visited', [
         ('text', dict(nargs='?', default='', help='the link or message; leave out to paste it'))]),
-    ('bane', 'BrokerBane overview: pipeline counts, rechecks due, egress chain, Texas clocks', []),
+    ('overview', 'F*ck The Data Brokers overview: pipeline counts, rechecks due, egress chain, Texas clocks', []),
     ('memory', 'case memory in plain words: search it, or add a fact with --add', [
         ('query', dict(nargs='?', default='', help='words to recall by, for example a company name')),
         ('--add', dict(default='', help='a plain-language fact to remember')),
@@ -104,10 +104,10 @@ COMMANDS: list[tuple[str, str, list[tuple[str, dict[str, Any]]]]] = [
     ('pipeline', 'every request on a board: not asked, sent, replied, form needed, confirmed, overdue', []),
     ('recheck', 'settled brokers due a recheck, because brokers collect people again', [
         ('--note', dict(nargs=2, metavar=('REF', 'found|gone'), help='note a recheck result'))]),
-    ('gui', 'BrokerBane read-only GUI: pipeline, egress, memory, forms, digest, Texas law', [
+    ('gui', 'F*ck The Data Brokers read-only GUI: pipeline, egress, memory, forms, digest, Texas law', [
         ('--host', dict(default='127.0.0.1', help='bind address; loopback unless Tailscale Serve fronts it')),
         ('--port', dict(type=int, default=8080))]),
-    ('digest', 'BrokerBane daily digest: counts, clocks, form queue, next batch; sends nothing', [
+    ('digest', 'F*ck The Data Brokers daily digest: counts, clocks, form queue, next batch; sends nothing', [
         ('--per-day', dict(type=whole_number, default=10))]),
     ('form-queue', 'brokers needing a web form, with allowed fields and hard stops', [
         ('--limit', dict(type=whole_number, default=50))]),
@@ -116,8 +116,8 @@ COMMANDS: list[tuple[str, str, list[tuple[str, dict[str, Any]]]]] = [
         ('evidence', dict(help='the broker words proving it, quoted')),
         ('--their-ref', dict(default='', help='their own reference number, if they gave one'))]),
     ('ag-packet', 'Texas Attorney General complaint packet for one request; files nothing', [('ref', {})]),
-    ('backup', 'print a BrokerBane backup bundle with hash, to move records between machines', []),
-    ('restore', 'preview a BrokerBane backup bundle; --apply swaps it in after a safety backup', [
+    ('backup', 'print an f-ck_data_brokers backup bundle with hash, to move records between machines', []),
+    ('restore', 'preview an f-ck_data_brokers backup bundle; --apply swaps it in after a safety backup', [
         ('file', {}), ('--apply', dict(action='store_true'))]),
     ('sync-plan', 'Mac mini sync recipe: one writer, hashes, verify counts', [
         ('--host', dict(default='mac-mini'))]),
@@ -150,7 +150,7 @@ def run_cli(argv: Sequence[str] | None = None) -> int | None:
     parser.add_argument('--version', action='version', version=commands.version_line())
     sub = parser.add_subparsers(dest='command')
     for name, text, takes in COMMANDS:
-        command = sub.add_parser(name, help=text, description=text, epilog=EPILOGS.get(name))
+        command = sub.add_parser(name, aliases=['bane'] if name == 'overview' else [], help=text, description=text, epilog=EPILOGS.get(name))
         for flag, options in takes:
             command.add_argument(flag, **options)
     args = parser.parse_args(argv)
@@ -244,7 +244,7 @@ def run_command(args: argparse.Namespace) -> int:
         'record': lambda: commands.do_record(state, args.ref, args.hide, args.html),
         'complaint': lambda: commands.do_complaint(state, args.ref),
         'listing': lambda: commands.do_listing(state, args.note),
-        'bane': lambda: commands.do_bane(state),
+        'overview': lambda: commands.do_bane(state), 'bane': lambda: commands.do_bane(state),
         'memory': lambda: commands.do_memory(state, args.query, args.add, args.ref),
         'egress': lambda: commands.do_egress(state),
         'pipeline': lambda: commands.do_pipeline(state),

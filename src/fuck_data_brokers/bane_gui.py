@@ -1,11 +1,11 @@
-"""BrokerBane GUI: a read-only local view over the same records.
+"""F*ck The Data Brokers GUI: a read-only local view over the same records.
 
 Stdlib only. Binds loopback by default, renders pipeline, egress, memory,
 form queue, digest and the Texas law status from brokerbane.py. It holds no
 second copy of records, takes no password fields for mailboxes, and writes
 nothing: actions stay in the CLI/MCP approval flow. For phone access put it
 behind Tailscale Serve (tailnet only), never a public hostname. An optional
-shared token (FDB_BANE_TOKEN) gates every page when set.
+shared token (FDB_GUI_TOKEN, legacy FDB_BANE_TOKEN also works) gates every page when set.
 """
 
 from __future__ import annotations
@@ -105,9 +105,9 @@ def render(state: State, view: str = 'home', query: str = '') -> str:
     title = next((label for key, _href, label in VIEWS if key == view), 'Overview')
     parts = ['<!doctype html><html lang=en><head><meta charset=utf-8>'
              '<meta name=viewport content="width=device-width,initial-scale=1">'
-             '<title>' + _esc(title) + ' · BrokerBane</title><style>' + CSS
+             '<title>' + _esc(title) + ' · F*ck The Data Brokers</title><style>' + CSS
              + '</style></head><body><main>',
-             '<a class=skip href="#main">Skip to content</a><header><h1>BrokerBane</h1><p class=tag>' + _esc(brokerbane.TAGLINE) + '</p>',
+             '<a class=skip href="#main">Skip to content</a><header><h1>F*ck The Data Brokers</h1><p class=tag>' + _esc(brokerbane.TAGLINE) + '</p>',
              '<nav aria-label="Views">'
              + ''.join('<a href="' + href + '"'
                        + (' aria-current=page' if key == view else '') + '>' + label + '</a>'
@@ -322,10 +322,10 @@ def make_server(state_loader: Callable[[], State], host: str = '127.0.0.1',
         def do_GET(self) -> None:  # noqa: N802 - http.server naming
             parsed = urlparse(self.path)
             params = parse_qs(parsed.query)
-            given = (self.headers.get('X-BrokerBane-Token', '')
+            given = (self.headers.get('X-FDB-Token', '') or self.headers.get('X-BrokerBane-Token', '')
                      or params.get('token', [''])[0])
             if token and not secrets.compare_digest(given, token):
-                self._send(b'BrokerBane token required.\n', 'text/plain', 401)
+                self._send(b'f-ck_data_brokers token required.\n', 'text/plain', 401)
                 return
             state = state_loader()
             if parsed.path.startswith('/api/'):
@@ -348,9 +348,9 @@ def make_server(state_loader: Callable[[], State], host: str = '127.0.0.1',
 
 
 def serve(state_loader: Callable[[], State], host: str = '127.0.0.1', port: int = 8080) -> None:
-    token = os.environ.get('FDB_BANE_TOKEN', '')
+    token = os.environ.get('FDB_GUI_TOKEN', '') or os.environ.get('FDB_BANE_TOKEN', '')
     server = make_server(state_loader, host, port, token)
-    print('BrokerBane GUI at http://' + host + ':' + str(port) + '/ (read-only'
+    print('F*ck The Data Brokers GUI at http://' + host + ':' + str(port) + '/ (read-only'
           + (', token required' if token else '') + '). Ctrl-C stops it.')
     print('Phone: tailscale serve --bg --https=' + str(port) + ' http://127.0.0.1:'
           + str(port) + '  (tailnet only, no Funnel).')

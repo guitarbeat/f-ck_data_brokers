@@ -1,7 +1,7 @@
-"""BrokerBane: the agent-run layer over the deletion records.
+"""F*ck The Data Brokers: the agent-run layer over the deletion records.
 
 Texas-first data broker deletion desk, run by your agent, approved by you.
-Ideas adapted, read-only, from gary23w's other work (see docs/brokerbane.md):
+Ideas adapted, read-only, from gary23w's other work (see docs/agent-layer.md):
 case memory (neuron-db), explain-why approvals (sentinels), an egress ledger
 (Hodometer), a pipeline board (his CRM), listing verification hooks
 (metasearch), suppression rechecks (dns-blocklist / Agent Garrett rechecks),
@@ -22,7 +22,7 @@ from typing import Any, Iterable, Mapping
 from . import clock, errors, laws, report, tracker
 from .shapes import State
 
-NAME = 'BrokerBane'
+NAME = 'F*ck The Data Brokers'
 TAGLINE = 'Texas-first data broker deletion desk, run by your agent, approved by you.'
 RECHECK_DAYS = 30
 APPEAL_DAYS = 60  # Texas 541.053(c) written appeal decision window
@@ -156,7 +156,7 @@ def egress(state: State) -> dict[str, Any]:
             'total_bytes': sum(int(e.get('bytes') or 0) for e in ledger),
             'chain_ok': verify_ledger(state),
             'note': 'Everything recorded as leaving this machine. No silent sends: '
-                    'if it is not here, BrokerBane did not record it going out.'}
+                    'if it is not here, f-ck_data_brokers did not record it going out.'}
 
 
 def broker_list_diff(old: Mapping[str, Any], new: Mapping[str, Any]) -> dict[str, Any]:
@@ -476,7 +476,7 @@ def daily_digest(state: State, per_day: int = 10) -> dict[str, Any]:
     board = pipeline(state)
     due = report.deadlines(state)
     forms = form_queue(state)
-    lines = ['BrokerBane daily digest, ' + clock.day(clock.now()),
+    lines = ['F*ck The Data Brokers daily digest, ' + clock.day(clock.now()),
              'Pipeline: ' + ', '.join(name.replace('_', ' ') + ' ' + str(count)
                                       for name, count in board['counts'].items() if count) + '.',
              'Overdue: ' + str(len(due['overdue'])) + '. Due soon: ' + str(len(due['due_soon']))
@@ -504,7 +504,7 @@ def backup_bundle(state: State) -> dict[str, Any]:
     """Portable backup of the whole state with a content hash, for moving
     between the VM and a Mac mini. Contains records: treat like the state."""
     body = json.dumps(state, sort_keys=True)
-    return {'format': 'brokerbane-backup', 'version': 1, 'day': clock.day(clock.now()),
+    return {'format': 'f-ck_data_brokers-backup', 'version': 1, 'day': clock.day(clock.now()),
             'sha256': hashlib.sha256(body.encode()).hexdigest(),
             'counts': {'requests': len(state.get('requests', {})),
                        'brokers': len(state.get('brokers', {})),
@@ -516,8 +516,8 @@ def backup_bundle(state: State) -> dict[str, Any]:
 def restore_preview(bundle: Mapping[str, Any], current: State | None = None) -> dict[str, Any]:
     """Verify a backup and preview what restoring it would change. Applies
     nothing; the person approves the swap after seeing counts and hashes."""
-    if bundle.get('format') != 'brokerbane-backup' or not isinstance(bundle.get('state'), dict):
-        raise errors.Oops('Not a BrokerBane backup bundle.')
+    if bundle.get('format') not in ('f-ck_data_brokers-backup', 'brokerbane-backup') or not isinstance(bundle.get('state'), dict):
+        raise errors.Oops('Not an f-ck_data_brokers backup bundle.')
     state = bundle['state']
     digest = hashlib.sha256(json.dumps(state, sort_keys=True).encode()).hexdigest()
     if bundle.get('sha256') and bundle['sha256'] != digest:
@@ -531,7 +531,7 @@ def restore_preview(bundle: Mapping[str, Any], current: State | None = None) -> 
         preview['current_counts'] = {'requests': len(current.get('requests', {})),
                                      'brokers': len(current.get('brokers', {}))}
         preview['request_delta'] = preview['counts']['requests'] - preview['current_counts']['requests']
-    preview['next'] = 'Back up current state first, then swap state.json, then run bane and pipeline to verify counts.'
+    preview['next'] = 'Back up current state first, then swap state.json, then run overview and pipeline to verify counts.'
     return preview
 
 
@@ -539,13 +539,13 @@ def sync_plan(host: str = 'mac-mini', remote_home: str = '~/Projects/cosmo-grok-
     """Mac mini sync recipe: one writer at a time, hash before and after.
     Commands are printed for the person/agent to run; nothing runs here."""
     return {'host': host, 'rule': 'One writer at a time. The GUI is a view; state.json is the record.',
-            'push': ['python fuck_data_brokers.py backup > brokerbane-backup.json',
-                     'scp brokerbane-backup.json ' + host + ':' + remote_home + '/',
-                     'ssh ' + host + ' "cd ' + remote_home + ' && python3 -m fuck_data_brokers restore brokerbane-backup.json"'],
-            'pull': ['ssh ' + host + ' "cd ' + remote_home + ' && python3 -m fuck_data_brokers backup" > brokerbane-backup.json',
-                     'python fuck_data_brokers.py restore brokerbane-backup.json'],
+            'push': ['python fuck_data_brokers.py backup > f-ck_data_brokers-backup.json',
+                     'scp f-ck_data_brokers-backup.json ' + host + ':' + remote_home + '/',
+                     'ssh ' + host + ' "cd ' + remote_home + ' && python3 -m fuck_data_brokers restore f-ck_data_brokers-backup.json"'],
+            'pull': ['ssh ' + host + ' "cd ' + remote_home + ' && python3 -m fuck_data_brokers backup" > f-ck_data_brokers-backup.json',
+                     'python fuck_data_brokers.py restore f-ck_data_brokers-backup.json'],
             'verify': ['Compare sha256 in the bundle before and after.',
-                       'Run bane on both sides; pipeline counts must match.',
+                       'Run overview on both sides; pipeline counts must match.',
                        'Never edit state.json by hand on either side.']}
 
 
@@ -597,7 +597,7 @@ def mailbox_wizard(main_address: str = '', lookup_address: str = '') -> dict[str
 # --- AES GUI views, combined: read-only desks over the same records ---------
 # People, settings, overview, letters, forms, replies, requests, chase,
 # agent, exposure, scam and evidence, adapted from the AES web GUI's view
-# list. BrokerBane keeps them read-only: no second state copy, no password
+# list. The GUI keeps them read-only: no second state copy, no password
 # fields, no sends from the page, Texas law from this fork's table.
 
 def _card(state: State, request: Mapping[str, Any]) -> dict[str, Any]:
@@ -647,7 +647,7 @@ def settings_view(state: State) -> dict[str, Any]:
                           'passwords': 'environment or prompt only, never in this page or state'},
             'safety': ['Read-only GUI. POST is refused.',
                        'Loopback by default; phone access is Tailscale Serve, tailnet only, no Funnel.',
-                       'Optional FDB_BANE_TOKEN gates every page.',
+                       'Optional FDB_GUI_TOKEN (legacy FDB_BANE_TOKEN also works) gates every page.',
                        'Never save details with an unknown place; Texas shows as Texas.',
                        'Sends need exact-scope approval in the CLI/MCP flow.'],
             'counts': {'brokers_known': len(state.get('brokers', {})),

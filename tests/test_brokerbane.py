@@ -1,4 +1,4 @@
-"""BrokerBane: case memory, explain-why approvals, egress ledger, pipeline
+"""Agent layer: case memory, explain-why approvals, egress ledger, pipeline
 board, listing verification hooks, suppression rechecks, Texas GUI contract."""
 
 import unittest
@@ -110,7 +110,7 @@ class BrokerBane(unittest.TestCase):
         assert texas['texas_supported'] and texas['answer_days'] == 45
         assert texas['appeal_days'] == 60 and 'Attorney General' in texas['regulator']
         overview = brokerbane.overview(state())
-        assert overview['name'] == 'BrokerBane' and overview['rechecks_due'] == 1
+        assert overview['name'] == 'F*ck The Data Brokers' and overview['rechecks_due'] == 1
 
 
 if __name__ == '__main__':
@@ -161,7 +161,7 @@ class BrokerBaneMore(unittest.TestCase):
         st = state()
         bb.record_egress(st, 'letter', to='privacy@late.example', ref='req-2', why='approved')
         home = bane_gui.render(st)
-        assert 'BrokerBane' in home and 'Texas' in home and 'tx_541' in home and 'Place: <b>Texas</b>' in home
+        assert 'F*ck The Data Brokers' in home and 'BrokerBane' not in home and 'Texas' in home and 'tx_541' in home and 'Place: <b>Texas</b>' in home
         assert 'Egress ledger' in bane_gui.render(st, 'egress')
         assert 'Late Co' in bane_gui.render(st, 'memory', 'Late')
         assert bane_gui.api(st, '/api/digest')['pipeline_counts']['overdue'] == 1
@@ -204,11 +204,11 @@ class BrokerBaneCombinedGui(unittest.TestCase):
         st['requests']['req-1']['answers'] = [
             {'kind': 'done', 'day': '2026-12-29',
              'evidence': 'deletion successfully processed, suppression added'}]
-        bb.add_agent_task(st, 'Deploy BrokerBane', scope='Mac mini GUI')
+        bb.add_agent_task(st, 'Deploy GUI', scope='Mac mini GUI')
         for view, needle in [('people', 'Test Person'), ('settings', 'never in this page'),
                              ('letters', 'Late Co'), ('replies', 'successfully processed'),
                              ('requests', 'Fresh Co'), ('chase', 'overdue'),
-                             ('agent', 'Deploy BrokerBane'), ('exposure', 'spokeo.com'),
+                             ('agent', 'Deploy GUI'), ('exposure', 'spokeo.com'),
                              ('evidence', 'Evidence'), ('home', 'Pipeline'),
                              ('forms', 'Form queue'), ('egress', 'Egress'),
                              ('memory', 'Case memory'), ('digest', 'Daily digest')]:

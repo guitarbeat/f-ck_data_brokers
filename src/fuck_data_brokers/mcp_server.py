@@ -62,16 +62,16 @@ TOOLS = [
      'Leave out "on" to see where things stand. Ask the person before turning it on or off; never decide it for them. Turned off, unsent first letters to them are thrown away.', {'on': '"yes" to write to them too, "no" to stop'}, []),
     ('fdb_registered', 'Write to every broker on the list, or only to the ones on a government registry of data brokers. The person decides. Leave out "on" to see where things stand and how many are registered. '
      'Ask before turning it on or off. Turned on, unsent first letters and form sheets to brokers on no registry are thrown away.', {'on': '"yes" for registered brokers only, "no" for all of them'}, []),
-    ('fdb_bane', 'BrokerBane overview: pipeline counts, rechecks and listing checks due, egress ledger chain, Texas answer and appeal clocks. Reads local records only.', {}, []),
+    ('fdb_overview', 'F*ck The Data Brokers overview: pipeline counts, rechecks and listing checks due, egress ledger chain, Texas answer and appeal clocks. Reads local records only.', {}, []),
     ('fdb_memory', 'Case memory in plain words. Search by company or words, or add a fact. Facts, failures with exact paths, and outcomes share one store.', {'query': 'Words to recall by', 'add': 'A plain-language fact to remember', 'ref': 'Request reference the fact belongs to'}, []),
     ('fdb_pipeline', 'Pipeline board data: every request in one column with due and appeal clocks, plus not-asked count. A GUI renders this; it sends nothing.', {}, []),
     ('fdb_egress', 'Egress ledger: exactly what was recorded leaving this machine, hash-chained. No letter bodies or credentials.', {}, []),
     ('fdb_recheck', 'Settled brokers due a suppression recheck. Note found or gone only after checking; found reopens the case as relisted.', {'ref': 'Request reference to note', 'result': 'found or gone'}, []),
-    ('fdb_digest', 'BrokerBane daily digest: pipeline counts, overdue, form queue, rechecks due, next batch. Sends nothing.', {}, []),
+    ('fdb_digest', 'F*ck The Data Brokers daily digest: pipeline counts, overdue, form queue, rechecks due, next batch. Sends nothing.', {}, []),
     ('fdb_form_queue', 'Brokers needing a web form, with allowed fields and hard stops (no birth date, ID, payment, account, agreement, perjury signature). A submitted form is not a deletion.', {}, []),
     ('fdb_record_reply', 'Record a broker reply read elsewhere, with the broker words as evidence. Confirmed only when the broker said deletion/opt-out processed.', {'ref': 'Request reference', 'outcome': 'confirmed, no_record, suppressed, form, authorization, refused, acknowledged', 'evidence': 'Broker words proving it, quoted', 'their_ref': 'Their reference number if given'}, ['ref', 'outcome', 'evidence']),
     ('fdb_ag_packet', 'Texas Attorney General complaint packet for one request: readiness checks, dossier, filing steps. Files nothing.', {'ref': 'Request reference'}, ['ref']),
-    ('fdb_backup', 'BrokerBane backup bundle counts and hash for Mac mini sync. Full bundle via CLI backup; records stay local.', {}, []),
+    ('fdb_backup', 'f-ck_data_brokers backup bundle counts and hash for Mac mini sync. Full bundle via CLI backup; records stay local.', {}, []),
     ('fdb_sync_plan', 'Mac mini sync and SSH helper steps. Printed only, nothing runs.', {'host': 'Host name, default mac-mini'}, []),
     ('fdb_mailbox_wizard', 'Dedicated mailbox setup steps. Person creates account and verifies; app passwords from environment only.', {}, []),
     ('fdb_chase','Write reminders for brokers past their deadline, and list where to complain about the ones that refused twice.', {}, []),
@@ -151,7 +151,7 @@ def run_tool(name: str, args: dict[str, Any]) -> dict[str, Any]:
         raise errors.Oops('Mailbox access from an assistant needs FDB_SMTP_PASS. Saved credentials are for the CLI only.')
     simple = {
         'fdb_status': lambda: tracker.status(state),
-        'fdb_bane': lambda: brokerbane.overview(state),
+        'fdb_overview': lambda: brokerbane.overview(state), 'fdb_bane': lambda: brokerbane.overview(state),
         'fdb_memory': lambda: (brokerbane.add_fact(state, args.get('add', ''), args.get('ref', ''))
                                if str(args.get('add', '')).strip()
                                else brokerbane.search_memory(state, args.get('query', ''))),

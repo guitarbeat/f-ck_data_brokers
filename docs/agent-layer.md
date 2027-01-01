@@ -1,9 +1,10 @@
-# BrokerBane
+# F*ck The Data Brokers
 
 Texas-first data broker deletion desk, run by your agent, approved by you.
 
-BrokerBane is this fork's name for the agent-run layer over the upstream
-`f*ck_data_brokers` records. It is not a new server and it holds no second
+This fork keeps the original name, **F*ck The Data Brokers**
+(`f-ck_data_brokers`). This page describes its agent-run layer over the
+upstream records. It is not a new server and it holds no second
 copy of anyone's records. The CLI, the MCP server, and any GUI all read the
 same state, so a GUI is a view, never the source of truth.
 
@@ -64,7 +65,7 @@ lives, and saving details would fail or overwrite the place. Rules:
 - Tailnet-only hosting is the deployment shape: one command to install,
   backup and restore of the state folder, no public hostname.
 
-`bane` prints this contract from the live law table, so a GUI can check
+`overview` prints this contract from the live law table, so a GUI can check
 itself against the same source of truth.
 
 ## Skipped, with reasons
@@ -78,13 +79,13 @@ itself against the same source of truth.
 
 ## GUI, digest, forms, packets, sync
 
-- **GUI** (`gui`, `src/fuck_data_brokers/bane_gui.py`): read-only, stdlib
+- **GUI** (`gui`): read-only, stdlib
   only, loopback by default. Pipeline, form queue, egress, memory search,
   digest, and Texas law status, plus JSON at `/api/overview`, `/api/pipeline`,
   `/api/egress`, `/api/memory`, `/api/forms`, `/api/digest`, `/api/recheck`,
   `/api/texas`. Texas shows as Texas with law `tx_541`, never Choose, because
-  this fork's law table knows Texas. Optional `FDB_BANE_TOKEN` gates every
-  page. POST is refused: sends and approvals stay in CLI/MCP. Phone access:
+  this fork's law table knows Texas. Optional `FDB_GUI_TOKEN` gates every
+  page (legacy `FDB_BANE_TOKEN` also works). POST is refused: sends and approvals stay in CLI/MCP. Phone access:
   `tailscale serve --bg --https=8080 http://127.0.0.1:8080`, tailnet only,
   never Funnel.
 - **Record reply** (`record-reply REF confirmed "broker words"`,
@@ -116,9 +117,9 @@ itself against the same source of truth.
   sending mailbox plus read-only lookup mailbox, reply-only, app passwords
   from the environment only. Full guide: `docs/dedicated-mailbox.md`.
 
-## Combined GUI: AES views, BrokerBane record
+## Combined GUI: AES views, original record
 
-The AES fork GUI's best view list is combined into BrokerBane, read-only
+The AES fork GUI's best view list is combined into this GUI, read-only
 over the same Texas state: Overview (pipeline), People, Letters, Forms,
 Replies, Requests, Chase, Agent, Exposure, Scam check, Evidence, Egress,
 Memory, Digest, Settings. JSON mirrors at `/api/people`, `/api/settings`,
